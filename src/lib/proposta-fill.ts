@@ -1,7 +1,8 @@
 import type { AppState } from "@/store/useAppStore";
 import type { PropostaData } from "@/lib/proposta-parser";
+import { PORTE_PAYBACK_LABEL, VALORES_CONSULTORIA, porteDoPayback } from "@/lib/payback-porte";
 
-export type FillModule = "resumo" | "planoAcao" | "a3";
+export type FillModule = "resumo" | "planoAcao" | "a3" | "payback";
 
 export interface FillItem {
   id: string;
@@ -12,7 +13,7 @@ export interface FillItem {
   novo: string;
 }
 
-const moduloLabels: Record<FillModule, string> = { resumo: "Resumo", planoAcao: "5W2H", a3: "A3" };
+const moduloLabels: Record<FillModule, string> = { resumo: "Resumo", planoAcao: "5W2H", a3: "A3", payback: "Payback" };
 
 const metaTexto = (p: PropostaData) => {
   const pct = p.metaPercentual || (p.objeto === "energia" ? 10 : 20);
@@ -24,6 +25,7 @@ const metaTexto = (p: PropostaData) => {
 /** Campos dos módulos que a proposta consegue preencher, com o valor atual para comparação. */
 export function buildFillItems(p: PropostaData, state: AppState): FillItem[] {
   const m = metaTexto(p);
+  const porteAtual = porteDoPayback(state.payback?.valorConsultoria);
   const consultoria = p.objeto === "energia" ? "Consultoria em Eficiência Energética" : "Consultoria em Manufatura Enxuta";
   const raw: Omit<FillItem, "moduloLabel">[] = [
     { id: "resumo.nomeEmpresa", modulo: "resumo", campo: "Empresa", atual: state.resumo.nomeEmpresa, novo: p.razaoSocial },
@@ -35,6 +37,7 @@ export function buildFillItems(p: PropostaData, state: AppState): FillItem[] {
     { id: "planoAcao.indicador", modulo: "planoAcao", campo: "Indicador", atual: state.planoAcao.metadata.indicador, novo: p.objeto ? m.indicador : "" },
     { id: "a3.titulo", modulo: "a3", campo: "Título / Tema", atual: state.a3.titulo, novo: p.razaoSocial ? `${consultoria} – ${p.razaoSocial}` : "" },
     { id: "a3.objetivos", modulo: "a3", campo: "Metas e objetivos", atual: state.a3.objetivos, novo: p.objeto ? m.a3 : "" },
+    { id: "payback.porte", modulo: "payback", campo: "Porte da empresa", atual: porteAtual ? PORTE_PAYBACK_LABEL[porteAtual] : "", novo: p.porte ? PORTE_PAYBACK_LABEL[p.porte] : "" },
   ];
   return raw.filter(item => item.novo).map(item => ({ ...item, atual: item.atual ?? "", moduloLabel: moduloLabels[item.modulo] }));
 }
@@ -65,5 +68,9 @@ export function buildPatches(items: FillItem[], selected: Set<string>, state: Ap
   if (Object.keys(resumo).length) patches.resumo = resumo;
   if (Object.keys(metadata).length) patches.planoAcao = { metadata: { ...state.planoAcao.metadata, ...metadata } };
   if (Object.keys(a3).length) patches.a3 = a3;
+  // Porte no Payback = valor da consultoria daquele porte.
+  const porteLabel = value("payback.porte");
+  const porte = (Object.keys(PORTE_PAYBACK_LABEL) as (keyof typeof PORTE_PAYBACK_LABEL)[]).find(k => PORTE_PAYBACK_LABEL[k] === porteLabel);
+  if (porte) patches.payback = { valorConsultoria: VALORES_CONSULTORIA[porte] };
   return { patches, count: chosen.length };
 }

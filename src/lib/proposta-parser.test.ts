@@ -119,5 +119,14 @@ describe("proposal fill", () => {
     expect(patches.resumo).toEqual({ nomeEmpresa: "METALURGICA FICTICIA LTDA", ramo: p.segmento, totalColaboradores: 42 });
     expect(patches.planoAcao?.metadata).toMatchObject({ dataCriacao: "01/01/2026", meta: "Aumento de 20% de produtividade", indicador: "Produtividade" });
     expect(patches.a3?.titulo).toBe("Consultoria em Manufatura Enxuta – METALURGICA FICTICIA LTDA");
+    // Porte da Proposta (pequena) → Payback com o valor da consultoria da pequena empresa.
+    expect(patches.payback).toEqual({ valorConsultoria: 22709.50 });
+  });
+
+  it("offers the company size for Payback and keeps a different choice unselected", () => {
+    const withPayback = { ...state, payback: { valorConsultoria: 16516.00 } };
+    const item = buildFillItems(p, withPayback).find(i => i.id === "payback.porte");
+    expect(item).toMatchObject({ moduloLabel: "Payback", campo: "Porte da empresa", atual: "Micro Empresa", novo: "Pequena Empresa" });
+    expect(defaultSelection([item!]).has("payback.porte")).toBe(false);
   });
 });

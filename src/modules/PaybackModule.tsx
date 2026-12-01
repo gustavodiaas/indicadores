@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { EditableLaudoCard } from "@/components/EditableLaudoCard";
 import { buildLaudoPayback } from "@/lib/laudos";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { VALORES_CONSULTORIA } from "@/lib/payback-porte";
 
 interface Props {
   data: PaybackData;
@@ -13,11 +14,6 @@ interface Props {
   onChange: (d: Partial<PaybackData>) => void;
 }
 
-const VALORES_CONSULTORIA = {
-  micro: 16516.00,
-  pequena: 22709.50,
-  media: 22800.00,
-};
 
 export function PaybackModule({ data, prodData, resumoData, onChange }: Props) {
   const r = calcPayback(data, prodData, resumoData);

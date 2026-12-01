@@ -5,6 +5,7 @@ import { buildRelatorioTargets, mfvImageTarget, displayValue, missingRequired, p
 import { fillWorkbook, type ClearedCell, type FillResult } from "@/lib/xlsx-fill";
 import { captureMfvCurrentMap, type MfvCaptureResult } from "@/lib/mfv-capture";
 import { brDate, janelaEncerramento } from "@/lib/prazo-consultoria";
+import { porteDoPayback } from "@/lib/payback-porte";
 import { deleteTemplate, loadTemplate, saveTemplate, type StoredTemplate } from "@/lib/template-store";
 
 interface Props {
@@ -34,7 +35,10 @@ export function RelatorioModule({ state, onChange, onChangeResumo }: Props) {
   const missingFields = useMemo(() => missingRequired(state), [state]);
   const extrasPreenchidos = [...(rel.consultores ?? []).slice(1), ...(rel.outrasUOs ?? [])].filter(v => v?.trim()).length;
   const [showExtras, setShowExtras] = useState(extrasPreenchidos > 0);
-  const porte = state.proposta?.porte || rel.porte || "";
+  // Porte: o da Proposta; senão o escolhido no Payback (média conta como pequena); senão o escolhido aqui.
+  const portePayback = porteDoPayback(state.payback?.valorConsultoria);
+  const porteAuto = state.proposta?.porte || (portePayback === "media" ? "pequena" : portePayback);
+  const porte = porteAuto || rel.porte || "";
   const janela = janelaEncerramento(porte, rel.dataExecucao, rel.dataEncerramento);
   const setList = (key: "consultores" | "outrasUOs", size: number, i: number, v: string) => {
     const list = Array.from({ length: size }, (_, n) => rel[key]?.[n] ?? "");
@@ -223,7 +227,7 @@ export function RelatorioModule({ state, onChange, onChangeResumo }: Props) {
                 <span className="text-sm font-semibold">Encerramento entre {brDate(janela.min)} e {brDate(janela.max)}</span>
                 {janela.status === "cedo" && <span className="text-xs">A data informada está antes do mínimo.</span>}
                 {janela.status === "tarde" && <span className="text-xs">A data informada está depois do máximo.</span>}
-                {!state.proposta?.porte && <button type="button" className="ml-auto text-xs underline opacity-80" onClick={() => onChange({ porte: "" })}>Trocar porte</button>}
+                {!porteAuto && <button type="button" className="ml-auto text-xs underline opacity-80" onClick={() => onChange({ porte: "" })}>Trocar porte</button>}
               </div>
             )}
           </div>
