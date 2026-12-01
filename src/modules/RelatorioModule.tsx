@@ -187,14 +187,15 @@ export function RelatorioModule({ state, onChange }: Props) {
               <textarea rows={2} className={`${fieldClass} h-auto py-2 resize-y`} value={rel.motivo ?? relatorioMotivo(state)} onChange={e => onChange({ motivo: e.target.value })} />
             </Field>
           </div>
-          <Field label="Data de aceitação" required>
+          <div className="space-y-4">
+          <Field label="1. Data de aceitação" required>
             <input type="date" className={fieldClass} value={rel.dataAceitacao} onChange={e => onChange({ dataAceitacao: e.target.value })} />
           </Field>
-          <Field label="Data de execução" required>
+          <Field label="2. Data de execução (início da consultoria)" required>
             <input type="date" className={fieldClass} value={rel.dataExecucao} onChange={e => onChange({ dataExecucao: e.target.value })} />
           </Field>
           <div className="space-y-1.5">
-            <Field label="Data de encerramento técnico" required>
+            <Field label="3. Data de encerramento técnico" required>
               <input type="date" className={fieldClass} value={rel.dataEncerramento} min={janela?.min} max={janela?.max}
                 onChange={e => onChange({ dataEncerramento: e.target.value })} />
             </Field>
@@ -210,17 +211,18 @@ export function RelatorioModule({ state, onChange }: Props) {
               </div>
             ) : !janela ? (
               <p className="pl-1 text-xs text-slate-500 dark:text-slate-400">
-                {PRAZO_DIAS[porte].label}: {PRAZO_DIAS[porte].min} a {PRAZO_DIAS[porte].max} dias corridos. Informe a data de execução para ver as datas.
+                {PRAZO_DIAS[porte].label}: {PRAZO_DIAS[porte].min} a {PRAZO_DIAS[porte].max} dias corridos a partir da execução. Informe a data de execução para ver as datas.
               </p>
             ) : (
               <p className={`pl-1 text-xs ${janela.status === "cedo" || janela.status === "tarde" ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"}`}>
-                {janela.porteLabel} ({janela.diasMin} a {janela.diasMax} dias corridos): entre <strong>{brDate(janela.min)}</strong> e <strong>{brDate(janela.max)}</strong>.
+                {janela.porteLabel} ({janela.diasMin} a {janela.diasMax} dias corridos a partir da execução): entre <strong>{brDate(janela.min)}</strong> e <strong>{brDate(janela.max)}</strong>.
                 {janela.status === "cedo" && <> A data informada está a {janela.dias} dias da execução, antes do mínimo.</>}
                 {janela.status === "tarde" && <> A data informada está a {janela.dias} dias da execução, depois do máximo.</>}
                 {janela.status === "ok" && <> ({janela.dias} dias.)</>}
                 {!state.proposta?.porte && <> <button type="button" className="underline" onClick={() => onChange({ porte: "" })}>Trocar porte</button></>}
               </p>
             )}
+          </div>
           </div>
           <Field label="Consultor(a) SENAI" required>
             <input className={fieldClass} value={rel.consultores?.[0] ?? ""} onChange={e => setList("consultores", 5, 0, e.target.value)} />
