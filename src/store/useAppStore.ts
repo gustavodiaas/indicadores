@@ -83,7 +83,7 @@ export interface A3Data {
 
 /** Campos do Relatório de Atendimento que não existem em outras abas. */
 export interface RelatorioData {
-  /** null = usar o texto do Resumo. */
+  /** Obsoletos: hoje ficam no Resumo (atuacao/motivacao); só lidos para migrar dados antigos. */
   linha: string | null;
   motivo: string | null;
   familia: string;
@@ -139,6 +139,22 @@ const mergeDeep = (target: any, source: any) => {
   return output;
 };
 
+/**
+ * "Linha de produção" e "Motivo" do Relatório são os mesmos campos do Resumo
+ * (Área de Atuação/Intervenção e Motivação da Escolha). Textos digitados antes no
+ * Relatório (versão antiga, guardados à parte) passam para o Resumo.
+ */
+export function syncRelatorioResumo(s: AppState): AppState {
+  const rel = s.relatorio;
+  if (!rel || (rel.linha == null && rel.motivo == null)) return s;
+  const resumo = { ...s.resumo };
+  if (rel.linha != null && rel.linha.trim() && !resumo.atuacao?.trim()) resumo.atuacao = rel.linha;
+  if (rel.motivo != null && rel.motivo.trim() && !resumo.motivacao?.trim()) resumo.motivacao = rel.motivo;
+  return { ...s, resumo, relatorio: { ...rel, linha: null, motivo: null } };
+}
+
+const loadMerged = (data: any): AppState => syncRelatorioResumo(mergeDeep(defaultState, data));
+
 const safeDiv = (num: number, den: number) => {
   const n = Number(num);
   const d = Number(den);
@@ -151,7 +167,7 @@ export function useAppStore() {
       const saved = localStorage.getItem("consultoria-lean-state");
       if (!saved) return defaultState;
       const parsed = JSON.parse(saved);
-      return mergeDeep(defaultState, parsed);
+      return loadMerged(parsed);
     } catch {
       return defaultState;
     }
@@ -168,7 +184,7 @@ export function useAppStore() {
     const handleSync = () => {
       try {
         const saved = localStorage.getItem("consultoria-lean-state");
-        if (saved) setState(mergeDeep(defaultState, JSON.parse(saved)));
+        if (saved) setState(loadMerged(JSON.parse(saved)));
       } catch {}
     };
     window.addEventListener("app-data-sync", handleSync);
@@ -179,7 +195,7 @@ export function useAppStore() {
     setState(prev => ({ ...prev, [key]: { ...prev[key], ...data } as any }));
   }, []);
 
-  const loadState = useCallback((data: AppState) => { setState(mergeDeep(defaultState, data)); }, []);
+  const loadState = useCallback((data: AppState) => { setState(loadMerged(data)); }, []);
   const clearData = useCallback(() => { 
     localStorage.removeItem("consultoria-lean-state"); 
     window.location.reload(); 

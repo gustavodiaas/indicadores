@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { fillWorkbook } from "./xlsx-fill";
 import JSZip from "jszip";
-import { buildRelatorioTargets, mfvImageTarget, excelDate, missingRequired, pendingTexts, reportFileName, splitEndereco, type RelatorioTarget } from "./relatorio-map";
-import { defaultState } from "@/store/useAppStore";
+import { buildRelatorioTargets, mfvImageTarget, excelDate, missingRequired, pendingTexts, relatorioLinha, reportFileName, splitEndereco, type RelatorioTarget } from "./relatorio-map";
+import { defaultState, syncRelatorioResumo } from "@/store/useAppStore";
 import { buildConclusao, buildDescricao } from "./resumo-textos";
 import { buildLaudoPayback, buildLaudoProdutividade } from "./laudos";
 
@@ -175,7 +175,7 @@ describe("Relatório de atendimento", () => {
 
   it("writes the Relatório form fields and requires them before download", async () => {
     const s = state();
-    expect(missingRequired(s)).toEqual(["Motivo para a seleção da linha", "Família de produto", "Consultor(a) SENAI", "Data de aceitação", "Data de execução", "Data de encerramento técnico"]);
+    expect(missingRequired(s)).toEqual(["Linha de produção, processo e/ou produto", "Motivo para a seleção da linha", "Família de produto", "Consultor(a) SENAI", "Data de aceitação", "Data de execução", "Data de encerramento técnico"]);
     s.resumo = { ...s.resumo, atuacao: "Linha de montagem", motivacao: "Gargalo de entrega" }; // vêm do Resumo
     s.relatorio = { ...s.relatorio, familia: "Família A", consultores: ["Consultor Um", "Consultor Dois", "", "", ""], dataAceitacao: "2026-11-25", dataExecucao: "2026-12-01", dataEncerramento: "2027-01-15" };
     expect(missingRequired(s)).toEqual([]);
@@ -189,9 +189,18 @@ describe("Relatório de atendimento", () => {
     // Datas como número do Excel (a célula do modelo real tem formato dd/mm/aaaa).
     expect([res.getCell("C4").value, res.getCell("C5").value, res.getCell("C6").value]).toEqual([46351, 46357, 46402]);
 
-    // Texto editado no Relatório substitui o do Resumo.
-    s.relatorio = { ...s.relatorio, linha: "Linha editada", motivo: "" };
+    // Linha e Motivo são os campos do Resumo (Área de Atuação e Motivação).
+    s.resumo = { ...s.resumo, motivacao: "" };
     expect(missingRequired(s)).toEqual(["Motivo para a seleção da linha"]);
+  });
+
+  it("moves Linha/Motivo typed in the old Relatório into Resumo", () => {
+    const old = { ...defaultState, resumo: { ...defaultState.resumo, motivacao: "Já no Resumo" }, relatorio: { ...defaultState.relatorio, linha: "Setor de Montagem", motivo: "Outro motivo" } };
+    const s = syncRelatorioResumo(old);
+    expect(s.resumo.atuacao).toBe("Setor de Montagem");
+    expect(s.resumo.motivacao).toBe("Já no Resumo"); // não sobrescreve o que já existe no Resumo
+    expect([s.relatorio.linha, s.relatorio.motivo]).toEqual([null, null]);
+    expect(relatorioLinha(s)).toBe("Setor de Montagem");
   });
 
   it("places the MFV map picture in 3.2 without touching other parts", async () => {

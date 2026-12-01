@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CalendarClock,CheckCircle2, ChevronDown, ChevronUp, RefreshCw, Download, FileSpreadsheet, Loader2, ShieldCheck, Trash2 } from "lucide-react";
-import { emptyRelatorio, type AppState, type RelatorioData } from "@/store/useAppStore";
-import { buildRelatorioTargets, mfvImageTarget, displayValue, missingRequired, pendingTexts, relatorioLinha, relatorioMotivo, reportFileName } from "@/lib/relatorio-map";
+import { emptyRelatorio, type AppState, type RelatorioData, type ResumoData } from "@/store/useAppStore";
+import { buildRelatorioTargets, mfvImageTarget, displayValue, missingRequired, pendingTexts, reportFileName } from "@/lib/relatorio-map";
 import { fillWorkbook, type ClearedCell, type FillResult } from "@/lib/xlsx-fill";
 import { captureMfvCurrentMap, type MfvCaptureResult } from "@/lib/mfv-capture";
 import { brDate, janelaEncerramento } from "@/lib/prazo-consultoria";
@@ -10,6 +10,8 @@ import { deleteTemplate, loadTemplate, saveTemplate, type StoredTemplate } from 
 interface Props {
   state: AppState;
   onChange: (d: Partial<RelatorioData>) => void;
+  /** Linha e Motivo são os mesmos campos do Resumo. */
+  onChangeResumo: (d: Partial<ResumoData>) => void;
 }
 
 const isXlsx = (f: File) => f.name.toLowerCase().endsWith(".xlsx");
@@ -27,7 +29,7 @@ function Field({ label, required, children }: { label: string; required?: boolea
   );
 }
 
-export function RelatorioModule({ state, onChange }: Props) {
+export function RelatorioModule({ state, onChange, onChangeResumo }: Props) {
   const rel = { ...emptyRelatorio, ...(state.relatorio ?? {}) };
   const missingFields = useMemo(() => missingRequired(state), [state]);
   const extrasPreenchidos = [...(rel.consultores ?? []).slice(1), ...(rel.outrasUOs ?? [])].filter(v => v?.trim()).length;
@@ -177,14 +179,14 @@ export function RelatorioModule({ state, onChange }: Props) {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field label="Linha de produção, processo e/ou produto (onde foi realizada a consultoria)" required>
-            <input className={fieldClass} value={rel.linha ?? relatorioLinha(state)} onChange={e => onChange({ linha: e.target.value })} />
+            <input className={fieldClass} value={state.resumo.atuacao ?? ""} onChange={e => onChangeResumo({ atuacao: e.target.value })} />
           </Field>
           <Field label="Família de produto (onde foi realizada a consultoria)" required>
             <input className={fieldClass} value={rel.familia} onChange={e => onChange({ familia: e.target.value })} />
           </Field>
           <div className="md:col-span-2">
             <Field label="Motivo para a seleção da linha" required>
-              <textarea rows={2} className={`${fieldClass} h-auto py-2 resize-y`} value={rel.motivo ?? relatorioMotivo(state)} onChange={e => onChange({ motivo: e.target.value })} />
+              <textarea rows={2} className={`${fieldClass} h-auto py-2 resize-y`} value={state.resumo.motivacao ?? ""} onChange={e => onChangeResumo({ motivacao: e.target.value })} />
             </Field>
           </div>
           <div className="space-y-4">

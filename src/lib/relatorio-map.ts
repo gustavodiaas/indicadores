@@ -125,10 +125,10 @@ export function excelDate(iso: string | undefined): number {
   return (Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(1899, 11, 30)) / 86400000;
 }
 
-/** Linha de produção: a digitada no Relatório ou, se nunca editada, a do Resumo. */
-export const relatorioLinha = (s: AppState) => (s.relatorio?.linha ?? (s.resumo.atuacao || s.resumo.processos || "")).trim();
-/** Motivo da seleção da linha: o digitado no Relatório ou, se nunca editado, a motivação do Resumo. */
-export const relatorioMotivo = (s: AppState) => (s.relatorio?.motivo ?? (s.resumo.motivacao || "")).trim();
+/** Linha de produção = "Área de Atuação/Intervenção" do Resumo (mesmo campo nas duas abas). */
+export const relatorioLinha = (s: AppState) => (s.resumo.atuacao || "").trim();
+/** Motivo da seleção da linha = "Motivação da Escolha" do Resumo (mesmo campo nas duas abas). */
+export const relatorioMotivo = (s: AppState) => (s.resumo.motivacao || "").trim();
 
 /** Campos obrigatórios do relatório que ainda estão vazios (o download só libera sem pendências). */
 export function missingRequired(s: AppState): string[] {
