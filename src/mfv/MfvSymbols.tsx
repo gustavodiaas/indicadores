@@ -860,15 +860,20 @@ export function KaizenSymbol({ el, selected, onEdit }: SymProps) {
     return `${cx + (w / 2 - 2) * k / 1.1 * Math.cos(a)},${cy + (h / 2 - 2) * k / 1.1 * Math.sin(a)}`;
   }).join(' ');
   const lines = (el.label || 'Kaizen').split('\n').map((line) => line.trim()).filter(Boolean);
-  const top = cy - ((lines.length - 1) * KAIZEN_LINE_HEIGHT) / 2 + KAIZEN_FONT_SIZE * 0.35;
+  // Menor que o tamanho automático: a letra diminui junto para continuar dentro da estrela.
+  const fit = Math.min(1, w / auto.width, h / auto.height);
+  const fontSize = KAIZEN_FONT_SIZE * fit;
+  const lineHeight = KAIZEN_LINE_HEIGHT * fit;
+  const top = cy - ((lines.length - 1) * lineHeight) / 2 + fontSize * 0.35;
   return (
     <g>
       {selected && <SelectionRect w={w} h={h} />}
       <polygon points={pts} fill={selected ? '#ffd24d' : '#ffc000'} stroke={sel(selected, '#c99700')} strokeWidth={selW(selected)} strokeLinejoin="round" />
       {lines.map((ln, i) =>
-        <text key={i} x={cx} y={top + i * KAIZEN_LINE_HEIGHT} textAnchor="middle" fontSize={KAIZEN_FONT_SIZE} fontWeight="800" fontFamily="Arial" fill="#1f1a00">{ln}</text>
+        <text key={i} x={cx} y={top + i * lineHeight} textAnchor="middle" fontSize={fontSize} fontWeight="800" fontFamily="Arial" fill="#1f1a00">{ln}</text>
       )}
-      <EditBtn onEdit={onEdit} x={w - 4} y={4} />
+      {/* afastado do canto para não ficar embaixo da alça de redimensionar */}
+      <EditBtn onEdit={onEdit} x={w - 30} y={14} />
     </g>
   );
 }

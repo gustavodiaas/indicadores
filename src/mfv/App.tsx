@@ -3704,17 +3704,20 @@ export default function App() {
                 {renderElement(el, selectedId===el.id, () => openElementEditor(el), simulation, canvas.assumptions.availableMinutesPerDay, canvas.themeColor, companyLogo)}
               </g>
             ))}
-            {canvas.elements.filter((element) => element.id === selectedId && element.kind === 'resource-zone').map((element) => {
+            {canvas.elements.filter((element) => element.id === selectedId && (element.kind === 'resource-zone' || element.kind === 'kaizen')).map((element) => {
               const size = elementDimensions(element);
+              const isKaizen = element.kind === 'kaizen';
+              const topY = element.y + (isKaizen ? 2 : 12);
+              const handleColor = isKaizen ? '#0071e3' : '#d92d20';
               const handles = [
-                { corner: 'nw' as const, x: element.x + 2, y: element.y + 12, cursor: 'nwse-resize' },
-                { corner: 'ne' as const, x: element.x + size.width - 2, y: element.y + 12, cursor: 'nesw-resize' },
+                { corner: 'nw' as const, x: element.x + 2, y: topY, cursor: 'nwse-resize' },
+                { corner: 'ne' as const, x: element.x + size.width - 2, y: topY, cursor: 'nesw-resize' },
                 { corner: 'sw' as const, x: element.x + 2, y: element.y + size.height - 2, cursor: 'nesw-resize' },
                 { corner: 'se' as const, x: element.x + size.width - 2, y: element.y + size.height - 2, cursor: 'nwse-resize' },
               ];
               return <g key={`resize-${element.id}`} data-export-ui>
                 {handles.map((handle) => <rect key={handle.corner} x={handle.x-5} y={handle.y-5} width={10} height={10} rx={2}
-                  fill="white" stroke="#d92d20" strokeWidth={2} style={{ cursor: handle.cursor }}
+                  fill="white" stroke={handleColor} strokeWidth={2} style={{ cursor: handle.cursor }}
                   onMouseDown={(event) => onElementResizeMouseDown(event, element, handle.corner)} />)}
               </g>;
             })}
