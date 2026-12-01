@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, RefreshCw, Download, FileSpreadsheet, Loader2, ShieldCheck, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarClock,CheckCircle2, ChevronDown, ChevronUp, RefreshCw, Download, FileSpreadsheet, Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import { emptyRelatorio, type AppState, type RelatorioData } from "@/store/useAppStore";
 import { buildRelatorioTargets, mfvImageTarget, displayValue, missingRequired, pendingTexts, relatorioLinha, relatorioMotivo, reportFileName } from "@/lib/relatorio-map";
 import { fillWorkbook, type ClearedCell, type FillResult } from "@/lib/xlsx-fill";
 import { captureMfvCurrentMap, type MfvCaptureResult } from "@/lib/mfv-capture";
-import { PRAZO_DIAS, brDate, janelaEncerramento } from "@/lib/prazo-consultoria";
+import { brDate, janelaEncerramento } from "@/lib/prazo-consultoria";
 import { deleteTemplate, loadTemplate, saveTemplate, type StoredTemplate } from "@/lib/template-store";
 
 interface Props {
@@ -211,16 +211,18 @@ export function RelatorioModule({ state, onChange }: Props) {
               </div>
             ) : !janela ? (
               <p className="pl-1 text-xs text-slate-500 dark:text-slate-400">
-                {PRAZO_DIAS[porte].label}: {PRAZO_DIAS[porte].min} a {PRAZO_DIAS[porte].max} dias corridos a partir da execução. Informe a data de execução para ver as datas.
+                Informe a data de execução para ver o prazo de encerramento.
               </p>
             ) : (
-              <p className={`pl-1 text-xs ${janela.status === "cedo" || janela.status === "tarde" ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"}`}>
-                {janela.porteLabel} ({janela.diasMin} a {janela.diasMax} dias corridos a partir da execução): entre <strong>{brDate(janela.min)}</strong> e <strong>{brDate(janela.max)}</strong>.
-                {janela.status === "cedo" && <> A data informada está a {janela.dias} dias da execução, antes do mínimo.</>}
-                {janela.status === "tarde" && <> A data informada está a {janela.dias} dias da execução, depois do máximo.</>}
-                {janela.status === "ok" && <> ({janela.dias} dias.)</>}
-                {!state.proposta?.porte && <> <button type="button" className="underline" onClick={() => onChange({ porte: "" })}>Trocar porte</button></>}
-              </p>
+              <div role="status" className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2.5 ${janela.status === "cedo" || janela.status === "tarde"
+                ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
+                : "border-blue-200 bg-blue-50 text-[#1D4ED8] dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-[#93C5FD]"}`}>
+                <CalendarClock className="h-4 w-4 shrink-0" />
+                <span className="text-sm font-semibold">Encerramento entre {brDate(janela.min)} e {brDate(janela.max)}</span>
+                {janela.status === "cedo" && <span className="text-xs">A data informada está antes do mínimo.</span>}
+                {janela.status === "tarde" && <span className="text-xs">A data informada está depois do máximo.</span>}
+                {!state.proposta?.porte && <button type="button" className="ml-auto text-xs underline opacity-80" onClick={() => onChange({ porte: "" })}>Trocar porte</button>}
+              </div>
             )}
           </div>
           </div>
