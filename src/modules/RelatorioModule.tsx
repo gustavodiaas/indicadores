@@ -4,6 +4,7 @@ import { emptyRelatorio, type AppState, type RelatorioData } from "@/store/useAp
 import { buildRelatorioTargets, mfvImageTarget, displayValue, missingRequired, pendingTexts, relatorioLinha, relatorioMotivo, reportFileName } from "@/lib/relatorio-map";
 import { fillWorkbook, type ClearedCell, type FillResult } from "@/lib/xlsx-fill";
 import { captureMfvCurrentMap, type MfvCaptureResult } from "@/lib/mfv-capture";
+import { PRAZO_DIAS, brDate, janelaEncerramento } from "@/lib/prazo-consultoria";
 import { deleteTemplate, loadTemplate, saveTemplate, type StoredTemplate } from "@/lib/template-store";
 
 interface Props {
@@ -31,6 +32,8 @@ export function RelatorioModule({ state, onChange }: Props) {
   const missingFields = useMemo(() => missingRequired(state), [state]);
   const extrasPreenchidos = [...(rel.consultores ?? []).slice(1), ...(rel.outrasUOs ?? [])].filter(v => v?.trim()).length;
   const [showExtras, setShowExtras] = useState(extrasPreenchidos > 0);
+  const porte = state.proposta?.porte || rel.porte || "";
+  const janela = janelaEncerramento(porte, rel.dataExecucao, rel.dataEncerramento);
   const setList = (key: "consultores" | "outrasUOs", size: number, i: number, v: string) => {
     const list = Array.from({ length: size }, (_, n) => rel[key]?.[n] ?? "");
     list[i] = v;
@@ -190,9 +193,35 @@ export function RelatorioModule({ state, onChange }: Props) {
           <Field label="Data de execução" required>
             <input type="date" className={fieldClass} value={rel.dataExecucao} onChange={e => onChange({ dataExecucao: e.target.value })} />
           </Field>
-          <Field label="Data de encerramento técnico" required>
-            <input type="date" className={fieldClass} value={rel.dataEncerramento} onChange={e => onChange({ dataEncerramento: e.target.value })} />
-          </Field>
+          <div className="space-y-1.5">
+            <Field label="Data de encerramento técnico" required>
+              <input type="date" className={fieldClass} value={rel.dataEncerramento} min={janela?.min} max={janela?.max}
+                onChange={e => onChange({ dataEncerramento: e.target.value })} />
+            </Field>
+            {!porte ? (
+              <div className="flex flex-wrap items-center gap-2 pl-1 text-xs text-slate-500 dark:text-slate-400">
+                <span>Porte da empresa (para o prazo):</span>
+                <select aria-label="Porte da empresa" className="h-7 px-2 rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-xs"
+                  value="" onChange={e => onChange({ porte: e.target.value as "micro" | "pequena" })}>
+                  <option value="">Selecione…</option>
+                  <option value="micro">Microempresa (75 a 90 dias)</option>
+                  <option value="pequena">Pequena e média (90 a 112 dias)</option>
+                </select>
+              </div>
+            ) : !janela ? (
+              <p className="pl-1 text-xs text-slate-500 dark:text-slate-400">
+                {PRAZO_DIAS[porte].label}: {PRAZO_DIAS[porte].min} a {PRAZO_DIAS[porte].max} dias corridos. Informe a data de execução para ver as datas.
+              </p>
+            ) : (
+              <p className={`pl-1 text-xs ${janela.status === "cedo" || janela.status === "tarde" ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"}`}>
+                {janela.porteLabel} ({janela.diasMin} a {janela.diasMax} dias corridos): entre <strong>{brDate(janela.min)}</strong> e <strong>{brDate(janela.max)}</strong>.
+                {janela.status === "cedo" && <> A data informada está a {janela.dias} dias da execução, antes do mínimo.</>}
+                {janela.status === "tarde" && <> A data informada está a {janela.dias} dias da execução, depois do máximo.</>}
+                {janela.status === "ok" && <> ({janela.dias} dias.)</>}
+                {!state.proposta?.porte && <> <button type="button" className="underline" onClick={() => onChange({ porte: "" })}>Trocar porte</button></>}
+              </p>
+            )}
+          </div>
           <Field label="Consultor(a) SENAI" required>
             <input className={fieldClass} value={rel.consultores?.[0] ?? ""} onChange={e => setList("consultores", 5, 0, e.target.value)} />
           </Field>

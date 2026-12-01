@@ -95,6 +95,8 @@ export interface RelatorioData {
   dataAceitacao: string;
   dataExecucao: string;
   dataEncerramento: string;
+  /** Porte escolhido aqui quando a Proposta não informa (vazio = usar o da Proposta). */
+  porte?: "micro" | "pequena" | "";
 }
 
 export const emptyRelatorio: RelatorioData = {
