@@ -3205,7 +3205,9 @@ export default function App() {
     const h = (e: KeyboardEvent) => {
       if (!selectedId) return;
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
-      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'SELECT') return;
+      // Apagar texto num campo (ex.: ferramentas do Kaizen, que é uma caixa de várias linhas) não pode remover o elemento.
+      const target = e.target as HTMLElement | null;
+      if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '') || target?.closest('.editor-window,.process-popover,.site-select-menu')) return;
       if ([FIXED_PLANNING_ID, FIXED_IDENTIFICATION_ID].includes(selectedId)) return;
       setCanvas((p) => ({
         ...p,
