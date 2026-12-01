@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SMART_FACTORY_URL, buildSmartFactoryEmail, firstName, gmailUrl, isValidEmail, mailtoUrl } from "./smart-factory";
+import { SMART_FACTORY_URL, buildSmartFactoryEmail, firstName, isValidEmail, mailtoUrl } from "./smart-factory";
 
 describe("Smart Factory e-mail", () => {
   const msg = buildSmartFactoryEmail({ nome: "MARIA DE SOUZA", empresa: "Metalúrgica Exemplo Ltda", remetente: "Ana Consultora" });
@@ -20,15 +20,10 @@ describe("Smart Factory e-mail", () => {
     expect(m.body.trim().endsWith("Atenciosamente,")).toBe(true);
   });
 
-  it("builds mailto and Gmail links that round-trip the message", () => {
+  it("builds a mailto link that round-trips the message", () => {
     const mailto = mailtoUrl("contato@exemplo.com.br", msg);
     expect(mailto.startsWith("mailto:contato%40exemplo.com.br?subject=")).toBe(true);
     expect(decodeURIComponent(mailto.split("body=")[1])).toBe(msg.body);
-    const gmail = new URL(gmailUrl("contato@exemplo.com.br", msg));
-    expect(gmail.hostname).toBe("mail.google.com");
-    expect(gmail.searchParams.get("to")).toBe("contato@exemplo.com.br");
-    expect(gmail.searchParams.get("su")).toBe(msg.subject);
-    expect(gmail.searchParams.get("body")).toBe(msg.body);
   });
 
   it("validates e-mails", () => {

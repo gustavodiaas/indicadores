@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { CheckCircle2, ChevronDown, ExternalLink, FileUp, Loader2, AlertTriangle, Mail, MessageCircle, ShieldCheck, Wand2 } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { buildSmartFactoryEmail, gmailUrl, isValidEmail, mailtoUrl } from "@/lib/smart-factory";
+import { CheckCircle2, FileUp, Loader2, AlertTriangle, Mail, MessageCircle, ShieldCheck, Wand2 } from "lucide-react";
+import { buildSmartFactoryEmail, isValidEmail, mailtoUrl } from "@/lib/smart-factory";
 import type { AppState } from "@/store/useAppStore";
 import { camposEncontrados, emptyProposta, extractPdfText, parseProposta, whatsappUrl, type PropostaData } from "@/lib/proposta-parser";
 import { buildFillItems, buildPatches, defaultSelection, type FillModule } from "@/lib/proposta-fill";
@@ -39,24 +38,11 @@ function WhatsAppButton({ phone, name }: { phone: string; name: string }) {
 function SmartFactoryButton({ email, name, empresa, remetente }: { email: string; name: string; empresa: string; remetente: string }) {
   if (!isValidEmail(email)) return null;
   const msg = buildSmartFactoryEmail({ nome: name, empresa, remetente });
-  const item = "flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md cursor-pointer text-slate-700 dark:text-slate-200 outline-none focus:bg-black/[0.05] dark:focus:bg-white/10";
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={`Enviar o Formulário Smart Factory para ${name || email}`}
-          className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#1D4ED8] text-white text-xs font-semibold hover:bg-[#1E40AF] transition-colors">
-          <Mail className="h-3.5 w-3.5" /> Enviar Formulário Smart Factory <ChevronDown className="h-3.5 w-3.5 opacity-80" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="z-[2000] min-w-[220px] p-1">
-        <DropdownMenuItem asChild className={item}>
-          <a href={gmailUrl(email, msg)} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-3.5 w-3.5" /> Abrir no Gmail</a>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className={item}>
-          <a href={mailtoUrl(email, msg)}><Mail className="h-3.5 w-3.5" /> Abrir no Outlook / app de e-mail</a>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <a href={mailtoUrl(email, msg)} aria-label={`Enviar o Formulário Smart Factory para ${name || email} pelo Outlook`}
+      className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#1D4ED8] text-white text-xs font-semibold hover:bg-[#1E40AF] transition-colors">
+      <Mail className="h-3.5 w-3.5" /> Enviar Formulário Smart Factory
+    </a>
   );
 }
 

@@ -44,8 +44,3 @@ export function mailtoUrl(to: string, { subject, body }: SmartFactoryEmail): str
   return `mailto:${encodeURIComponent(to.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-/** Abre a tela "Escrever" do Gmail no navegador, já preenchida. */
-export function gmailUrl(to: string, { subject, body }: SmartFactoryEmail): string {
-  const params = new URLSearchParams({ view: "cm", fs: "1", to: to.trim(), su: subject, body });
-  return `https://mail.google.com/mail/?${params.toString()}`;
-}
