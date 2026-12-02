@@ -8,7 +8,7 @@ import { HomeDashboard } from "@/components/HomeDashboard";
 import { useState, useEffect } from "react";
 
 import { ResumoModule } from "@/modules/ResumoModule";
-import { laudoProdutividadePartes } from "@/lib/laudos";
+import { laudoProdutividadePartes, produto } from "@/lib/laudos";
 import { PaybackModule } from "@/modules/PaybackModule";
 import { ProdutividadeModule } from "@/modules/ProdutividadeModule";
 import { MovimentacaoModule } from "@/modules/MovimentacaoModule";
@@ -159,7 +159,7 @@ const Index = () => {
     }
     if (selectedIndicadores.includes("qualidade")) {
       conclusaoParagraphs.push(createJustified([
-        tr("• Qualidade: ", true), tr(`O índice de assertividade e peças conformes evoluiu de ${qual.indiceT1.toFixed(2).replace(".", ",")}% para ${qual.indiceT3.toFixed(2).replace(".", ",")}%, garantindo maior confiabilidade ao processo e minimizando perdas.`)
+        tr("• Qualidade: ", true), tr(`O índice de assertividade e ${produto(produtividade.unidade).plural} conformes evoluiu de ${qual.indiceT1.toFixed(2).replace(".", ",")}% para ${qual.indiceT3.toFixed(2).replace(".", ",")}%, garantindo maior confiabilidade ao processo e minimizando perdas.`)
       ]));
     }
     if (selectedIndicadores.includes("disponibilidade")) {
@@ -218,21 +218,21 @@ const Index = () => {
             tr("No estágio inicial, havia "), tr(String(produtividade.operadoresT1 || 0), true),
             tr(produtividade.operadoresT1 === 1 ? " colaborador" : " colaboradores"),
             tr(", com custo total por mês de "), tr(`R$ ${pb.salI.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, true),
-            tr(". Produziam-se "), tr(`${pb.prodMensalI.toLocaleString("pt-BR")} ${produtividade.unidade || "peças"}/mês`, true),
+            tr(". Produziam-se "), tr(`${pb.prodMensalI.toLocaleString("pt-BR")} ${produto(produtividade.unidade).plural}/mês`, true),
             tr(", a custo de mão de obra de "), tr(`R$ ${pb.custoI.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, true),
             tr(". Após intervenção, permaneceram "), tr(String(produtividade.operadoresT3 || 0), true),
             tr(produtividade.operadoresT3 === 1 ? " colaborador" : " colaboradores"),
             tr(", com custo total por mês de "), tr(`R$ ${pb.salF.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, true),
-            tr(". Passaram a produzir "), tr(`${pb.prodMensalF.toLocaleString("pt-BR")} ${produtividade.unidade || "peças"}/mês`, true),
+            tr(". Passaram a produzir "), tr(`${pb.prodMensalF.toLocaleString("pt-BR")} ${produto(produtividade.unidade).plural}/mês`, true),
             tr(", a custo de mão de obra de "), tr(`R$ ${pb.custoF.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, true),
             tr(". Portanto, um payback de "), tr(`${pb.paybackMeses > 0 ? pb.paybackMeses.toFixed(2).replace(".", ",") : "0,00"} ${pb.paybackMeses === 1 ? "mês" : "meses"}`, true),
             tr(".")
           ]),
           createHeading("4. Laudo de Qualidade"),
           createJustified([
-            tr(`No estágio inicial, de um total de ${qualidade.quantidadeT1} peças, identificou-se ${qualidade.perdasT1} `),
-            tr(qualidade.perdasT1 === 1 ? "peça não conforme " : "peças não conformes ", true),
-            tr(`(assertividade de ${qual.indiceT1.toFixed(2).replace(".", ",")}%). Após as melhorias, para um lote de ${qualidade.quantidadeT3} peças, as perdas caíram para ${qualidade.perdasT3}, evoluindo o índice de assertividade para `),
+            tr(`No estágio inicial, de uma produção total de ${qualidade.quantidadeT1} ${produto(produtividade.unidade).plural}, identificou-se ${qualidade.perdasT1} `),
+            tr(qualidade.perdasT1 === 1 ? `${produto(produtividade.unidade).singular} não conforme ` : `${produto(produtividade.unidade).plural} não conformes `, true),
+            tr(`(assertividade de ${qual.indiceT1.toFixed(2).replace(".", ",")}%). Após as melhorias, para um lote de ${qualidade.quantidadeT3} ${produto(produtividade.unidade).plural}, as perdas caíram para ${qualidade.perdasT3}, evoluindo o índice de assertividade para `),
             tr(`${qual.indiceT3.toFixed(2).replace(".", ",")}%`, true),
             tr(", garantindo maior confiabilidade ao processo e minimizando perdas.")
           ]),
@@ -310,7 +310,7 @@ const Index = () => {
       case "payback": return <PaybackModule data={state.payback} prodData={state.produtividade} resumoData={state.resumo} onChange={d => updateModule("payback", d)} />;
       case "produtividade": return <ProdutividadeModule data={state.produtividade} onChange={d => updateModule("produtividade", d)} />;
       case "movimentacao": return <MovimentacaoModule data={state.movimentacao} onChange={d => updateModule("movimentacao", d)} />;
-      case "qualidade": return <QualidadeModule data={state.qualidade} onChange={d => updateModule("qualidade", d)} />;
+      case "qualidade": return <QualidadeModule data={state.qualidade} unidade={state.produtividade.unidade} onChange={d => updateModule("qualidade", d)} />;
       case "disponibilidade": return <DisponibilidadeModule data={state.disponibilidade} onChange={d => updateModule("disponibilidade", d)} />;
       case "leadtime": return <LeadTimeModule data={state.leadtime} onChange={d => updateModule("leadtime", d)} />;
       case "area": return <AreaModule data={state.area} onChange={d => updateModule("area", d)} />;

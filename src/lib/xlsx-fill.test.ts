@@ -114,7 +114,7 @@ describe("Relatório de atendimento", () => {
     expect((rel.getCell("D25").value as ExcelJS.CellFormulaValue).formula).toBe("D24/D23/D22");
 
     // Indicadores extras: nome, valor inicial e unidade; valor final na linha correspondente.
-    expect([rel.getCell("C26").value, rel.getCell("D26").value, rel.getCell("I26").value]).toEqual(["Índice de peças boas", 95, "%"]);
+    expect([rel.getCell("C26").value, rel.getCell("D26").value, rel.getCell("I26").value]).toEqual(["Índice de peças conformes", 95, "%"]);
     expect([rel.getCell("C27").value, rel.getCell("D27").value, rel.getCell("I27").value]).toEqual(["Área ocupada", 80, "m²"]);
     expect([rel.getCell("D313").value, rel.getCell("D314").value]).toEqual([98, 60]);
 

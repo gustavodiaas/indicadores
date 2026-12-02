@@ -28,7 +28,7 @@ export const navigationModules: NavigationModule[] = [
   { key: "payback", label: "Payback", title: "Payback", description: "Investimento, economia e prazo de retorno.", icon: Coins, group: "results" },
   { key: "gbo", label: "GBO", title: "GBO", description: "Balanceamento de operações e identificação de processos restritivos.", icon: ChartNoAxesColumnIncreasing, group: "process" },
   { key: "movimentacao", label: "Movimentação", title: "Movimentação", description: "Percursos, distâncias e tempos de transporte.", icon: Route, group: "process" },
-  { key: "qualidade", label: "Qualidade", title: "Qualidade", description: "Peças conformes, perdas e redução de refugos.", icon: BadgeCheck, group: "results" },
+  { key: "qualidade", label: "Qualidade", title: "Qualidade", description: "Itens conformes, perdas e redução de refugos.", icon: BadgeCheck, group: "results" },
   { key: "disponibilidade", label: "Disponibilidade", title: "Disponibilidade", description: "Paradas e tempo disponível das máquinas.", icon: Cog, group: "results" },
   { key: "leadtime", label: "Lead Time", title: "Lead Time", description: "Tempo total de atravessamento do processo.", icon: Timer, group: "process" },
   { key: "area", label: "Área", title: "Área de trabalho", description: "Espaço ocupado, layout e economia em m².", icon: Ruler, group: "process" },

@@ -15,3 +15,22 @@ describe("laudo de produtividade", () => {
     expect(t).toContain("passou para 166 litros com 1 operador em 9 horas");
   });
 });
+
+import { buildLaudoPayback, buildLaudoQualidade, produto } from "./laudos";
+
+describe("produto escolhido", () => {
+  it("gives the singular of the common products", () => {
+    expect(["peças", "projetos", "pães", "litros", "metros", "pares", "unidades"].map(p => produto(p).singular))
+      .toEqual(["peça", "projeto", "pão", "litro", "metro", "par", "unidade"]);
+    expect(produto("").plural).toBe("peças");
+  });
+  it("is used in the quality and payback texts", () => {
+    const q = buildLaudoQualidade({ quantidadeT1: 100, perdasT1: 1, quantidadeT3: 100, perdasT3: 0 } as any, "pães");
+    expect(q).toContain("100 pães");
+    expect(q).toContain("1 pão não conforme");
+    expect(q).not.toMatch(/peça/i);
+    const p = buildLaudoPayback({ dedicacaoInicial: 100, dedicacaoFinal: 100 } as any, { ...base, unidade: "litros" });
+    expect(p).toContain("por litro");
+    expect(p).not.toMatch(/peça/i);
+  });
+});

@@ -3,7 +3,7 @@ import { KpiCard } from "@/components/KpiCard";
 import { ComparisonChart } from "@/components/ComparisonChart";
 import { ChevronDown } from "lucide-react";
 import { EditableLaudoCard } from "@/components/EditableLaudoCard";
-import { buildLaudoPayback } from "@/lib/laudos";
+import { buildLaudoPayback, produto } from "@/lib/laudos";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { VALORES_CONSULTORIA } from "@/lib/payback-porte";
 
@@ -25,9 +25,7 @@ export function PaybackModule({ data, prodData, resumoData, onChange }: Props) {
 
   const op1 = prodData.operadoresT1 || 0;
   const op3 = prodData.operadoresT3 || 0;
-  const u = prodData.unidade || "peças";
-  // Rótulo dos cartões de custo: "peças" -> "peça", "unidades" -> "unidade"; unidades como "kg" ficam iguais.
-  const unidadeSingular = /[^s]s$/i.test(u.trim()) ? u.trim().slice(0, -1) : u.trim();
+  const { plural: u, singular: unidadeSingular } = produto(prodData.unidade);
 
 
   const laudo = buildLaudoPayback(data, prodData, resumoData);

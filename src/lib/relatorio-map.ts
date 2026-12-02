@@ -6,7 +6,7 @@ import {
   type AppState, emptyRelatorio,
 } from "@/store/useAppStore";
 import { buildConclusao, buildDescricao } from "@/lib/resumo-textos";
-import { buildLaudoPayback, buildLaudoProdutividade } from "@/lib/laudos";
+import { buildLaudoPayback, buildLaudoProdutividade, produto } from "@/lib/laudos";
 import type { SheetImage } from "@/lib/xlsx-image";
 
 export type CellValue = string | number;
@@ -99,7 +99,7 @@ function indicadoresExtras(s: AppState): Indicador[] {
   const q = s.qualidade;
   if (q.quantidadeT1 > 0 && q.quantidadeT3 > 0) {
     const r = calcQualidade(q);
-    out.push({ nome: "Índice de peças boas", inicial: r.indiceT1, final: r.indiceT3, unidade: "%", origem: "Qualidade" });
+    out.push({ nome: `Índice de ${produto(s.produtividade?.unidade).plural} conformes`, inicial: r.indiceT1, final: r.indiceT3, unidade: "%", origem: "Qualidade" });
   }
   const d = s.disponibilidade;
   if ([d.paradasPlanT1, d.paradasNaoPlanT1, d.paradasPlanT3, d.paradasNaoPlanT3].some(v => v > 0)) {
