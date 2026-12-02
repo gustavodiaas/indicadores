@@ -165,8 +165,9 @@ function renderContent(id: SectionId) {
 
           <SectionTitle>Resumo das Ações</SectionTitle>
           <P>
-            Campo rápido para registrar ações que aparecem no corpo do laudo. É diferente da aba Plano de Ação 5W2H:
-            aqui você só anota o "o que será feito", sem responsável, prazo ou custo.
+            Ligado ao Plano de Ação 5W2H: mostra as mesmas ações. O que você adiciona aqui aparece no 5W2H (para
+            completar responsável, prazo e custo) e o que está no 5W2H aparece aqui e no texto do laudo. O botão
+            "Abrir 5W2H" leva direto à aba.
           </P>
 
           <SectionTitle>Indicadores da Conclusão</SectionTitle>

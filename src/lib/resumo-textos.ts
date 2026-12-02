@@ -32,7 +32,7 @@ export function buildConclusao(state: AppState) {
   const lt = calcLeadTime(state.leadtime);
   const ar = calcArea(state.area);
 
-  const acoesResumo = state.planoAcao.acoes.filter(a => a.origin !== "5w2h");
+  const acoesResumo = state.planoAcao.acoes.filter(a => a.what?.trim());
   const listaAcoes = acoesResumo.length > 0 ? acoesResumo.map(a => a.what).join(", ") : "—";
   const u = state.produtividade.unidade || "peças";
 

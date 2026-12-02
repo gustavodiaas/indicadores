@@ -80,7 +80,7 @@ const Index = () => {
       return u;
     };
 
-    const acoesResumo = planoAcao.acoes.filter(a => a.origin !== "5w2h");
+    const acoesResumo = planoAcao.acoes.filter(a => a.what?.trim());
     const acoesStr = acoesResumo.length > 0 ? acoesResumo.map(a => a.what).join(", ") : "-";
 
     const tr = (text: string, bold = false) => new TextRun({ text, bold, font: "Arial", size: 22 }); 
@@ -316,7 +316,7 @@ const Index = () => {
 
   const renderPanelModules = () => {
     switch (activeModule) {
-      case "resumo": return <ResumoModule data={state.resumo} state={state} onChange={d => updateModule("resumo", d)} onUpdatePlanoAcao={acoes => updateModule("planoAcao", { acoes })} onClearData={clearData} />;
+      case "resumo": return <ResumoModule data={state.resumo} state={state} onChange={d => updateModule("resumo", d)} onUpdatePlanoAcao={acoes => updateModule("planoAcao", { acoes })} onOpenPlanoAcao={() => setActiveModule("planoAcao")} onClearData={clearData} />;
       case "payback": return <PaybackModule data={state.payback} prodData={state.produtividade} resumoData={state.resumo} onChange={d => updateModule("payback", d)} />;
       case "produtividade": return <ProdutividadeModule data={state.produtividade} onChange={d => updateModule("produtividade", d)} />;
       case "movimentacao": return <MovimentacaoModule data={state.movimentacao} onChange={d => updateModule("movimentacao", d)} />;

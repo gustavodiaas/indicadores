@@ -1,8 +1,8 @@
 "use client"
 
 import { useState, useMemo } from "react";
-import { type ResumoData, type AppState } from "@/store/useAppStore";
-import { Trash2, Pencil, Copy } from "lucide-react";
+import { type ResumoData, type AppState, type PlanoAcaoItem } from "@/store/useAppStore";
+import { Trash2, Pencil, Copy, ClipboardList, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EditableLaudoCard } from "@/components/EditableLaudoCard";
@@ -13,7 +13,8 @@ interface Props {
   data: ResumoData;
   state: AppState;
   onChange: (d: Partial<ResumoData>) => void;
-  onUpdatePlanoAcao: (acoes: any[]) => void;
+  onUpdatePlanoAcao: (acoes: PlanoAcaoItem[]) => void;
+  onOpenPlanoAcao?: () => void;
   onClearData: () => void;
 }
 
@@ -36,7 +37,7 @@ function LocalInputField({ label, value, onChange, type = "text" }: { label: str
   );
 }
 
-export function ResumoModule({ data, state, onChange, onUpdatePlanoAcao, onClearData }: Props) {
+export function ResumoModule({ data, state, onChange, onUpdatePlanoAcao, onOpenPlanoAcao, onClearData }: Props) {
   const [newAcao, setNewAcao] = useState("");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [editingConc, setEditingConc] = useState(false);
@@ -48,12 +49,18 @@ export function ResumoModule({ data, state, onChange, onUpdatePlanoAcao, onClear
 
   const handleAddAcao = () => {
     if (!newAcao.trim()) return;
-    const novaAcao = { id: Date.now().toString(), what: newAcao, origin: "custom" };
+    // Mesma lista do 5W2H: a ação entra completa lá, pronta para preencher o resto.
+    const novaAcao: PlanoAcaoItem = {
+      id: Date.now().toString(), what: newAcao.trim(),
+      why: "", where: "", start: "", end: "", who: "", how: "", howMuch: "", percent: 0, obs: "", status: "NÃO INICIADO",
+      origin: "resumo",
+    };
     onUpdatePlanoAcao([...state.planoAcao.acoes, novaAcao]);
     setNewAcao("");
   };
 
   const handleRemoveAcao = (id: string) => {
+    if (!window.confirm("Excluir esta ação? Ela também sai do 5W2H.")) return;
     onUpdatePlanoAcao(state.planoAcao.acoes.filter(a => a.id !== id));
   };
 
@@ -82,7 +89,7 @@ export function ResumoModule({ data, state, onChange, onUpdatePlanoAcao, onClear
     { id: "area", label: "Área de Trabalho" },
   ];
 
-  const acoesVisiveis = state.planoAcao.acoes.filter(a => a.origin !== "5w2h");
+  const acoesVisiveis = state.planoAcao.acoes.filter(a => a.what?.trim());
 
   return (
     <>
@@ -126,7 +133,15 @@ export function ResumoModule({ data, state, onChange, onUpdatePlanoAcao, onClear
           </div>
 
           <div className="pt-4 border-t border-slate-200 dark:border-white/10 space-y-4">
-            <h4 className="text-sm font-semibold text-[#0A1828] dark:text-slate-100">Resumo das ações</h4>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-sm font-semibold text-[#0A1828] dark:text-slate-100">Resumo das ações <span className="ml-1 text-xs font-medium text-slate-400">({acoesVisiveis.length})</span></h4>
+              {onOpenPlanoAcao && (
+                <button onClick={onOpenPlanoAcao} className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-950/30 text-[#1D4ED8] dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-950/50 rounded-lg font-bold text-[10px] uppercase tracking-wider transition-colors border border-blue-100 dark:border-blue-900/40">
+                  <ClipboardList className="w-3.5 h-3.5" /> Abrir 5W2H <ArrowUpRight className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 -mt-2">Ligado ao 5W2H: as ações adicionadas aqui aparecem lá, e as de lá aparecem aqui.</p>
             <div className="flex gap-2 items-end">
               <div className="flex-1"><LocalInputField label="O que será feito?" value={newAcao} onChange={setNewAcao} /></div>
               <button onClick={handleAddAcao} className="h-10 px-4 bg-[#1D4ED8] text-white rounded-xl font-bold text-xs uppercase shadow-md hover:bg-[#1E40AF] transition-colors">Adicionar</button>
