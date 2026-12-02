@@ -5,13 +5,40 @@ import {
   type PaybackData, type ProdutividadeData, type ResumoData,
 } from "@/store/useAppStore";
 
+/** Produtos mais usados no menu da aba Produtividade; "Outros" permite digitar qualquer outro. */
+export const UNIDADES_PRODUTO = ["peças", "projetos", "pães", "litros", "metros", "quilos", "unidades", "caixas", "pares", "conjuntos"];
+
+export interface LaudoParte { text: string; bold?: boolean }
+
+const operadores = (n: number) => `${n || 0} ${n === 1 ? "operador" : "operadores"}`;
+const horas = (n: number) => `${n || 0} ${n === 1 ? "hora" : "horas"}`;
+
+/** Laudo Operacional (aba Produtividade) em partes; as partes em negrito são os números (usado no Word). */
+export function laudoProdutividadePartes(data: ProdutividadeData): LaudoParte[] {
+  const r = calcProdutividade(data);
+  const u = data.unidade?.trim() || "peças";
+  const fmt = (v: number) => v.toFixed(6).replace(".", ",");
+  const mesmas = (data.operadoresT1 || 0) === (data.operadoresT3 || 0) && (data.horasT1 || 0) === (data.horasT3 || 0);
+  return [
+    { text: "No estágio inicial, a célula produzia " },
+    { text: `${data.volumeT1 || 0} ${u}`, bold: true },
+    { text: " em um turno de " }, { text: horas(data.horasT1), bold: true },
+    { text: " com " }, { text: operadores(data.operadoresT1), bold: true },
+    { text: ", o que resultava em uma produtividade de " }, { text: `${fmt(r.pphT1)} ${u}/hora/operador`, bold: true },
+    { text: ". Após a implementação das melhorias, a produção passou para " },
+    { text: `${data.volumeT3 || 0} ${u}`, bold: true },
+    ...(mesmas
+      ? [{ text: ` nas mesmas condições (${operadores(data.operadoresT3)} e ${horas(data.horasT3)})` }]
+      : [{ text: " com " }, { text: operadores(data.operadoresT3), bold: true }, { text: " em " }, { text: horas(data.horasT3), bold: true }]),
+    { text: ", elevando a produtividade para " }, { text: `${fmt(r.pphT3)} ${u}/hora/operador`, bold: true },
+    { text: ". Esse resultado representa um ganho de " }, { text: `${fmt(r.ganho)}%`, bold: true },
+    { text: " na produtividade operacional da célula." },
+  ];
+}
+
 /** Laudo Operacional (aba Produtividade). */
 export function buildLaudoProdutividade(data: ProdutividadeData): string {
-  const r = calcProdutividade(data);
-  const u = data.unidade || "peças";
-  const opTxt1 = data.operadoresT1 === 1 ? "operador" : "operadores";
-  const opTxt3 = data.operadoresT3 === 1 ? "operador" : "operadores";
-  return `No estágio inicial, a produtividade era de ${r.pphT1.toFixed(6).replace(".", ",")} ${u}/h/op, produzindo ${data.volumeT1 || 0} ${u} com ${data.operadoresT1 || 0} ${opTxt1} em ${data.horasT1 || 0}h. Após as melhorias, a produtividade subiu para ${r.pphT3.toFixed(6).replace(".", ",")} ${u}/h/op, produzindo ${data.volumeT3 || 0} ${u} com ${data.operadoresT3 || 0} ${opTxt3} em ${data.horasT3 || 0}h. Isso representa um ganho direto de ${r.ganho.toFixed(6).replace(".", ",")}% na produtividade operacional da célula.`;
+  return laudoProdutividadePartes(data).map(p => p.text).join("");
 }
 
 /** Laudo de Payback (aba Payback). */

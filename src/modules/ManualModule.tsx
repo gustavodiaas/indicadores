@@ -236,7 +236,7 @@ function renderContent(id: SectionId) {
             <Field label="Volume T1 / T3">Quantidade total produzida em cada estágio.</Field>
             <Field label="Horas T1 / T3">Horas trabalhadas em cada estágio.</Field>
             <Field label="Operadores T1 / T3">Número de operadores envolvidos em cada estágio.</Field>
-            <Field label="Unidade">Nome da peça/produto, usado nos textos do laudo (ex: "peças", "unidades").</Field>
+            <Field label="Produto">O que a célula produz, usado nos textos do laudo. Escolha no menu (peças, projetos, pães, litros, metros…) ou em "Outros…" digite o que quiser.</Field>
           </FieldGroup>
           <Formula>{"PPH = Volume ÷ (Horas × Operadores)\nGanho % = (PPH_T3 - PPH_T1) ÷ PPH_T1 × 100"}</Formula>
           <Tip>Este indicador é obrigatório: sempre entra no laudo de conclusão, junto com Payback.</Tip>

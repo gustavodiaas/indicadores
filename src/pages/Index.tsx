@@ -8,6 +8,7 @@ import { HomeDashboard } from "@/components/HomeDashboard";
 import { useState, useEffect } from "react";
 
 import { ResumoModule } from "@/modules/ResumoModule";
+import { laudoProdutividadePartes } from "@/lib/laudos";
 import { PaybackModule } from "@/modules/PaybackModule";
 import { ProdutividadeModule } from "@/modules/ProdutividadeModule";
 import { MovimentacaoModule } from "@/modules/MovimentacaoModule";
@@ -209,20 +210,9 @@ const Index = () => {
             tr(".")
           ]),
           createHeading("2. Laudo de Produtividade"),
-          createJustified([
-            tr("No estágio inicial, a produtividade era de "), tr(`${prod.pphT1.toFixed(6).replace(".", ",")} pçs/h/op`, true),
-            tr(", produzindo "), tr(String(produtividade.volumeT1 || 0), true),
-            tr(" peças com "), tr(String(produtividade.operadoresT1 || 0), true),
-            tr(produtividade.operadoresT1 === 1 ? " operador" : " operadores"),
-            tr(" em "), tr(`${produtividade.horasT1 || 0}h`, true),
-            tr(". Após as melhorias, a produtividade subiu para "), tr(`${prod.pphT3.toFixed(6).replace(".", ",")} pçs/h/op`, true),
-            tr(", produzindo "), tr(String(produtividade.volumeT3 || 0), true),
-            tr(" peças com "), tr(String(produtividade.operadoresT3 || 0), true),
-            tr(produtividade.operadoresT3 === 1 ? " operador" : " operadores"),
-            tr(" em "), tr(`${produtividade.horasT3 || 0}h`, true),
-            tr(". Isso representa um ganho direto de "), tr(`${prod.ganho.toFixed(6).replace(".", ",")}%`, true),
-            tr(" na produtividade operacional da célula.")
-          ]),
+          createJustified(produtividade.laudoEditado != null
+            ? [tr(produtividade.laudoEditado)]
+            : laudoProdutividadePartes(produtividade).map(p => tr(p.text, !!p.bold))),
           createHeading("3. Laudo de Payback"),
           createJustified([
             tr("No estágio inicial, havia "), tr(String(produtividade.operadoresT1 || 0), true),

@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { blankZero } from "@/lib/number-input";
 import { type ProdutividadeData, calcProdutividade } from "@/store/useAppStore";
 import { KpiCard } from "@/components/KpiCard";
 import { ComparisonChart } from "@/components/ComparisonChart";
 import { EditableLaudoCard } from "@/components/EditableLaudoCard";
-import { buildLaudoProdutividade } from "@/lib/laudos";
+import { UNIDADES_PRODUTO, buildLaudoProdutividade } from "@/lib/laudos";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+const OUTROS = "__outros__";
 
 interface Props {
   data: ProdutividadeData;
@@ -17,6 +20,10 @@ export function ProdutividadeModule({ data, onChange }: Props) {
   const chartData = [{ name: `Produtividade`, T1: Number(r.pphT1.toFixed(6)), T3: Number(r.pphT3.toFixed(6)) }];
 
   const u = data.unidade || "peças";
+  // Menu com os produtos mais usados; "Outros" abre um campo para digitar qualquer outro.
+  const unidadeAtual = data.unidade?.trim() || "peças";
+  const [outros, setOutros] = useState(!UNIDADES_PRODUTO.includes(unidadeAtual));
+  const campoProduto = "h-10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white rounded-xl border border-transparent dark:border-white/10 text-sm font-medium outline-none focus:ring-2 focus:ring-[#1D4ED8] transition-all px-3";
 
   const parseDecimal = (val: string) => {
     if (!val) return 0;
@@ -43,13 +50,32 @@ export function ProdutividadeModule({ data, onChange }: Props) {
                 <TooltipContent>Calculado com 21 dias úteis</TooltipContent>
               </Tooltip>
           </div>
-          <input
-            type="text"
-            className="h-10 w-40 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white rounded-xl border border-transparent dark:border-white/10 text-sm font-medium outline-none focus:ring-2 focus:ring-[#1D4ED8] transition-all px-4"
-            value={data.unidade}
-            onChange={e => onChange({ unidade: e.target.value })}
-            placeholder="Ex: peças, kg..."
-          />
+          <div className="flex items-center gap-2">
+            <label htmlFor="produto-medido" className="text-xs font-medium text-slate-500 dark:text-slate-400">Produto</label>
+            <select
+              id="produto-medido"
+              className={`${campoProduto} w-36`}
+              value={outros ? OUTROS : unidadeAtual}
+              onChange={e => {
+                if (e.target.value === OUTROS) { setOutros(true); onChange({ unidade: "" }); }
+                else { setOutros(false); onChange({ unidade: e.target.value }); }
+              }}
+            >
+              {UNIDADES_PRODUTO.map(p => <option key={p} value={p}>{p}</option>)}
+              <option value={OUTROS}>Outros…</option>
+            </select>
+            {outros && (
+              <input
+                type="text"
+                aria-label="Outro produto"
+                autoFocus={!data.unidade}
+                className={`${campoProduto} w-36`}
+                value={data.unidade}
+                onChange={e => onChange({ unidade: e.target.value })}
+                placeholder="Digite o produto"
+              />
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
