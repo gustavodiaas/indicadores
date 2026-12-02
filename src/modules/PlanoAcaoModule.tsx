@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 interface Props {
   data: PlanoAcaoData;
   onChange: (d: Partial<PlanoAcaoData>) => void;
+  /** Valores vindos da Proposta/Relatório, usados enquanto o campo não for editado aqui. */
+  defaults?: { empresa: string; responsavelEmpresa: string; consultor: string };
 }
 
 function CustomDatePicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
@@ -117,7 +119,26 @@ function CustomDatePicker({ label, value, onChange }: { label: string; value: st
   );
 }
 
-export function PlanoAcaoModule({ data, onChange }: Props) {
+export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
+  const cab = {
+    empresa: data.metadata.empresa ?? defaults?.empresa ?? "",
+    responsavelEmpresa: data.metadata.responsavelEmpresa ?? defaults?.responsavelEmpresa ?? "",
+    consultor: data.metadata.consultor ?? defaults?.consultor ?? "",
+  };
+  /** Linhas 1 e 2 da planilha: empresa, responsável da empresa e consultor. */
+  const writeCabecalho = (ws: ExcelJS.Worksheet) => {
+    ws.getCell('A1').value = cab.empresa ? `Empresa: ${cab.empresa}` : "";
+    ws.getCell('A1').font = { ...(ws.getCell('A3').font ?? {}), bold: true, size: 12 };
+    ws.getCell('A2').style = { ...ws.getCell('A3').style };
+    ws.getCell('A2').value = "Responsável da empresa:";
+    ws.getCell('B2').style = { ...ws.getCell('B3').style };
+    ws.getCell('B2').value = cab.responsavelEmpresa;
+    ws.getCell('C2').style = { ...ws.getCell('C3').style };
+    ws.getCell('C2').value = "Consultor:";
+    ws.getCell('D2').style = { ...ws.getCell('D3').style };
+    ws.getCell('D2').value = cab.consultor;
+    try { ws.mergeCells('D2:E2'); } catch { /* já mesclada */ }
+  };
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newAcaoWhat, setNewAcaoWhat] = useState("");
 
@@ -185,7 +206,13 @@ export function PlanoAcaoModule({ data, onChange }: Props) {
         return;
       }
 
+      const temCabecalho = /respons[aá]vel da empresa/i.test(parseCellString(ws.getCell('A2')));
       const metadata = {
+        ...(temCabecalho ? {
+          empresa: parseCellString(ws.getCell('A1')).replace(/^s*Empresa:s*/i, ""),
+          responsavelEmpresa: parseCellString(ws.getCell('B2')),
+          consultor: parseCellString(ws.getCell('D2')),
+        } : {}),
         dataCriacao: parseCellString(ws.getCell('B3')),
         respCriacao: parseCellString(ws.getCell('D3')),
         objetivo: parseCellString(ws.getCell('G3')),
@@ -275,6 +302,7 @@ export function PlanoAcaoModule({ data, onChange }: Props) {
       if (m.dataRevisao) ws.getCell('B4').value = m.dataRevisao;
       if (m.respRevisao) ws.getCell('D4').value = m.respRevisao;
       if (m.indicador) ws.getCell('G4').value = m.indicador;
+      writeCabecalho(ws);
 
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
@@ -321,6 +349,7 @@ export function PlanoAcaoModule({ data, onChange }: Props) {
       if (m.dataRevisao) ws.getCell('B4').value = m.dataRevisao;
       if (m.respRevisao) ws.getCell('D4').value = m.respRevisao;
       if (m.indicador) ws.getCell('G4').value = m.indicador;
+      writeCabecalho(ws);
 
       let currentRow = 8;
       data.acoes.forEach((a) => {
@@ -379,6 +408,9 @@ export function PlanoAcaoModule({ data, onChange }: Props) {
       <div className="subtle-panel">
         <h3 className="font-semibold text-slate-900 dark:text-white text-sm tracking-tight mb-5 flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-[#1E3A8A] dark:bg-[#93C5FD]" />Metadados do projeto</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="sm:col-span-2"><InputField label="Nome da empresa" value={cab.empresa} onChange={v => updateMeta("empresa", v)} /></div>
+          <InputField label="Responsável da empresa" value={cab.responsavelEmpresa} onChange={v => updateMeta("responsavelEmpresa", v)} />
+          <InputField label="Consultor(a)" value={cab.consultor} onChange={v => updateMeta("consultor", v)} />
           <CustomDatePicker label="Data de Criação" value={data.metadata.dataCriacao} onChange={v => updateMeta("dataCriacao", v)} />
           <InputField label="Responsável (Consultor/Empresário)" value={data.metadata.respCriacao} onChange={v => updateMeta("respCriacao", v)} />
           <InputField label="Objetivo" value={data.metadata.objetivo} onChange={v => updateMeta("objetivo", v)} />
