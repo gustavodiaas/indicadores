@@ -69,7 +69,6 @@ export default function GBOAnalysis({ active = false }: { active?: boolean }) {
 
   const [newOperationName, setNewOperationName] = useState("")
   const [newOperationTime, setNewOperationTime] = useState("")
-  const [previousTimeUnitTakt, setPreviousTimeUnitTakt] = useState<"minutes" | "seconds" | "hours">(timeUnitTakt)
   const [demandPeriod, setDemandPeriod] = useState<"dia" | "mes">("dia")
   const [errors, setErrors] = useState<{
     operationName?: string
@@ -82,29 +81,26 @@ export default function GBOAnalysis({ active = false }: { active?: boolean }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { toast } = useToast()
 
-  useEffect(() => {
-    if (workShiftTime && previousTimeUnitTakt !== timeUnitTakt) {
-      const currentValue = Number.parseFloat(workShiftTime)
-      if (!isNaN(currentValue)) {
-        let convertedValue = currentValue
-
-        if (previousTimeUnitTakt === "hours") {
-          convertedValue = currentValue * 60
-        } else if (previousTimeUnitTakt === "seconds") {
-          convertedValue = currentValue / 60
-        }
-
-        if (timeUnitTakt === "hours") {
-          convertedValue = convertedValue / 60
-        } else if (timeUnitTakt === "seconds") {
-          convertedValue = convertedValue * 60
-        }
-
-        updateModule("gbo", { turnoTempo: Number(convertedValue.toFixed(2)) })
-      }
-      setPreviousTimeUnitTakt(timeUnitTakt)
+  /**
+   * Troca a unidade do turno convertendo o valor uma única vez, no clique.
+   * (Antes era um efeito que reagia à troca; com o estado compartilhado ele podia converter
+   * repetidamente até o número explodir e a tela quebrar.)
+   */
+  const trocarUnidadeTurno = (nova: "minutes" | "hours" | "seconds") => {
+    if (nova === timeUnitTakt) return
+    const atual = Number.parseFloat(workShiftTime)
+    if (!workShiftTime || isNaN(atual)) {
+      updateModule("gbo", { turnoUnidade: nova as any })
+      return
     }
-  }, [timeUnitTakt, workShiftTime, previousTimeUnitTakt, updateModule])
+    let emMinutos = atual
+    if (timeUnitTakt === "hours") emMinutos = atual * 60
+    else if (timeUnitTakt === "seconds") emMinutos = atual / 60
+    let convertido = emMinutos
+    if (nova === "hours") convertido = emMinutos / 60
+    else if (nova === "seconds") convertido = emMinutos * 60
+    updateModule("gbo", { turnoUnidade: nova as any, turnoTempo: Number(convertido.toFixed(2)) })
+  }
 
   /** Traz do MFV (estado atual) as operações, a demanda diária e o tempo do turno. */
   const buscarDoMfv = (perguntar: boolean) => {
@@ -115,8 +111,6 @@ export default function GBOAnalysis({ active = false }: { active?: boolean }) {
     }
     const temDados = operations.length > 0 || gboData.turnoTempo > 0 || gboData.demanda > 0
     if (perguntar && temDados && !window.confirm("Substituir as operações, a demanda e o tempo do turno do GBO pelos dados do MFV?")) return
-    // O turno chega em minutos: sem isso o efeito de troca de unidade converteria o valor de novo.
-    setPreviousTimeUnitTakt("minutes")
     setDemandPeriod("dia")
     updateModule("gbo", vindo.dados)
     const n = vindo.dados.operacoes.length
@@ -405,9 +399,9 @@ export default function GBOAnalysis({ active = false }: { active?: boolean }) {
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)] bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 p-2 rounded-lg shadow-md z-[150]">
-                        <DropdownMenuItem onClick={() => updateModule("gbo", { turnoUnidade: "minutes" })} className={`w-full text-left text-sm font-bold py-2.5 px-3 rounded-xl cursor-pointer transition-all ${timeUnitTakt === "minutes" ? "bg-[#1D4ED8] text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10"}`}>Minutos</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => updateModule("gbo", { turnoUnidade: "hours" })} className={`w-full text-left text-sm font-bold py-2.5 px-3 rounded-xl cursor-pointer transition-all ${timeUnitTakt === "hours" ? "bg-[#1D4ED8] text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10"}`}>Horas</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => updateModule("gbo", { turnoUnidade: "seconds" })} className={`w-full text-left text-sm font-bold py-2.5 px-3 rounded-xl cursor-pointer transition-all ${timeUnitTakt === "seconds" ? "bg-[#1D4ED8] text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10"}`}>Segundos</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => trocarUnidadeTurno("minutes")} className={`w-full text-left text-sm font-bold py-2.5 px-3 rounded-xl cursor-pointer transition-all ${timeUnitTakt === "minutes" ? "bg-[#1D4ED8] text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10"}`}>Minutos</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => trocarUnidadeTurno("hours")} className={`w-full text-left text-sm font-bold py-2.5 px-3 rounded-xl cursor-pointer transition-all ${timeUnitTakt === "hours" ? "bg-[#1D4ED8] text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10"}`}>Horas</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => trocarUnidadeTurno("seconds")} className={`w-full text-left text-sm font-bold py-2.5 px-3 rounded-xl cursor-pointer transition-all ${timeUnitTakt === "seconds" ? "bg-[#1D4ED8] text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10"}`}>Segundos</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>

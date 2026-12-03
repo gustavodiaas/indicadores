@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:mfv": "node --test --test-isolation=none src/mfv/tests/*.test.mjs"
+    "test:mfv": "node --test --test-isolation=none src/mfv/tests/*.test.mjs",
+    "build:arquivo": "node scripts/build-arquivo.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

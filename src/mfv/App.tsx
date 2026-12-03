@@ -2605,9 +2605,9 @@ export default function App() {
   useEffect(() => {
     const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     const onMessage = async (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.data?.type !== 'mfv-capture-current') return;
+      if (event.source !== window.parent || window.parent === window || event.data?.type !== 'mfv-capture-current') return;
       const reply = (message: Record<string, unknown>) =>
-        (event.source as Window | null)?.postMessage({ type: 'mfv-capture-result', requestId: event.data.requestId, ...message }, window.location.origin);
+        (event.source as Window | null)?.postMessage({ type: 'mfv-capture-result', requestId: event.data.requestId, ...message }, /^https?:/.test(event.origin) ? event.origin : '*');
       const hasProcesses = workspaceRef.current.current.elements.some((element) => element.kind === 'process' || element.kind === 'shared-process');
       if (!hasProcesses) { reply({ status: 'empty' }); return; }
       const previous = activeKindRef.current;

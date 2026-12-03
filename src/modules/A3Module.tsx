@@ -1,5 +1,6 @@
 "use client"
 
+import templateA3Url from "@/assets/templates/template_a3.xlsx?url";
 import { ModuleHeader } from "@/components/ModuleHeader";
 import { actionButton } from "@/lib/ui-classes";
 import { type A3Data, type A3PlanoAcao, type A3Indicador } from "@/store/useAppStore";
@@ -161,7 +162,7 @@ export function A3Module({ data, onChange }: Props) {
 
   const handleExportExcel = async () => {
     try {
-      const response = await fetch('/template_a3.xlsx');
+      const response = await fetch(templateA3Url);
       const contentType = response.headers.get("content-type");
       if (!response.ok || (contentType && contentType.includes("text/html"))) {
         toast.error("O molde não foi encontrado!");

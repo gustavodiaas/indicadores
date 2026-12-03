@@ -1,3 +1,4 @@
+import template5w2hUrl from "@/assets/templates/template_5w2h.xlsx?url";
 import { ModuleHeader } from "@/components/ModuleHeader";
 import { actionButton } from "@/lib/ui-classes";
 import { type PlanoAcaoData, type PlanoAcaoItem } from "@/store/useAppStore";
@@ -280,7 +281,7 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
 
   const handleDownloadModelo = async () => {
     try {
-      const response = await fetch('/template_5w2h.xlsx');
+      const response = await fetch(template5w2hUrl);
 
       if (!response.ok) {
         toast.error("Arquivo de modelo não encontrado na pasta public.");
@@ -327,7 +328,7 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
     }
 
     try {
-      const response = await fetch('/template_5w2h.xlsx');
+      const response = await fetch(template5w2hUrl);
 
       if (!response.ok) {
         toast.error("Arquivo não encontrado! Verifique se 'template_5w2h.xlsx' está na pasta public.");
