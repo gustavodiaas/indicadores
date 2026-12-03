@@ -369,7 +369,7 @@ const Index = () => {
             </div>
           )}
           <div className={activeModule === "gbo" ? "module-shell animate-in fade-in slide-in-from-bottom-2 duration-500 block w-full min-h-full" : "hidden"}>
-            <GBOAnalysis />
+            <GBOAnalysis active={activeModule === "gbo"} />
           </div>
         </div>
         <GanttModule active={activeModule === "gantt"} />

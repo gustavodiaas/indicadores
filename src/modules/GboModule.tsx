@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   FileImage,
   ChevronDown,
+  Workflow,
 } from "lucide-react"
 import { GBOChart } from "@/components/gbo-chart"
 import { CalculationsDashboard } from "@/components/calculations-dashboard"
@@ -31,6 +32,7 @@ import {
 import { DialogTrigger } from "@radix-ui/react-dialog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAppStore } from "@/store/useAppStore"
+import { gboDoMfv, lerMfvAtual } from "@/lib/mfv-gbo"
 
 interface Operation {
   id: string
@@ -53,7 +55,7 @@ const validateText = (value: string): { isValid: boolean; error?: string } => {
   return { isValid: true }
 }
 
-export default function GBOAnalysis() {
+export default function GBOAnalysis({ active = false }: { active?: boolean }) {
   const { state, updateModule } = useAppStore()
   const gboModule = navigationModules.find(m => m.key === "gbo")
   const gboData = state.gbo
@@ -103,6 +105,33 @@ export default function GBOAnalysis() {
       setPreviousTimeUnitTakt(timeUnitTakt)
     }
   }, [timeUnitTakt, workShiftTime, previousTimeUnitTakt, updateModule])
+
+  /** Traz do MFV (estado atual) as operações, a demanda diária e o tempo do turno. */
+  const buscarDoMfv = (perguntar: boolean) => {
+    const vindo = gboDoMfv(lerMfvAtual())
+    if (!vindo) {
+      if (perguntar) toast({ title: "MFV sem dados", description: "Preencha os processos, a demanda e o tempo disponível no MFV (estado atual).", variant: "destructive" })
+      return
+    }
+    const temDados = operations.length > 0 || gboData.turnoTempo > 0 || gboData.demanda > 0
+    if (perguntar && temDados && !window.confirm("Substituir as operações, a demanda e o tempo do turno do GBO pelos dados do MFV?")) return
+    // O turno chega em minutos: sem isso o efeito de troca de unidade converteria o valor de novo.
+    setPreviousTimeUnitTakt("minutes")
+    setDemandPeriod("dia")
+    updateModule("gbo", vindo.dados)
+    const n = vindo.dados.operacoes.length
+    toast({
+      title: "✅ Dados do MFV carregados",
+      description: `${n} ${n === 1 ? "operação" : "operações"}, demanda e tempo do turno.`
+        + (vindo.semTempo.length ? ` Sem tempo de ciclo no MFV: ${vindo.semTempo.join(", ")}.` : ""),
+    })
+  }
+
+  // Ao abrir o GBO vazio, já traz o que estiver no MFV.
+  useEffect(() => {
+    if (active && operations.length === 0 && !(gboData.turnoTempo > 0) && !(gboData.demanda > 0)) buscarDoMfv(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active])
 
   const calculateTaktTime = (): number | undefined => {
     if (!workShiftTime || !dailyDemand) return undefined
@@ -328,6 +357,11 @@ export default function GBOAnalysis() {
 
           {/* COLUNA ESQUERDA: FOMULÁRIOS */}
           <div className="analysis-inputs flex flex-col gap-6 print:hidden">
+
+            <button onClick={() => buscarDoMfv(true)} title="Trazer do MFV (estado atual) as operações com o tempo de ciclo, a demanda e o tempo do turno"
+              className="h-10 flex items-center justify-center gap-2 bg-blue-50 dark:bg-blue-950/30 text-[#1D4ED8] dark:text-blue-300 border border-blue-100 dark:border-blue-900/40 font-bold text-xs rounded-xl hover:bg-blue-100 dark:hover:bg-blue-950/50 transition-colors">
+              <Workflow className="h-4 w-4" /> Buscar dados do MFV
+            </button>
 
             <div className="input-section  space-y-4">
               <h3 className="font-bold text-[#0A1828] dark:text-slate-100 border-b border-slate-200 dark:border-white/10 pb-2 flex items-center gap-2">
