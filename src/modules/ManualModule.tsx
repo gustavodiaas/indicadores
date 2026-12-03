@@ -134,8 +134,9 @@ function renderContent(id: SectionId) {
             Ela tem três funções:
           </P>
           <FieldGroup>
-            <Field label="Salvar">Gera um único arquivo .lean com o projeto inteiro: Proposta, Resumo, indicadores, 5W2H, A3, GBO, Relatório, MFV e Gantt. No Chrome e no Edge abre a janela para escolher a pasta e o nome; nos outros navegadores vai para a pasta de downloads.</Field>
-            <Field label="Abrir">Carrega um projeto .lean e substitui os dados de todas as abas. Também abre os arquivos antigos: o .lean anterior (só as abas da Central), o projeto do MFV e o backup do Gantt.</Field>
+            <Field label="Salvar">Grava o projeto inteiro num único arquivo .lean: Proposta, Resumo, indicadores, 5W2H, A3, GBO, Relatório, MFV e Gantt. Na primeira vez pergunta a pasta e o nome; depois atualiza o mesmo arquivo direto, sem perguntar (o nome dele aparece embaixo do botão). Atalho: Ctrl+S. Funciona assim no Chrome e no Edge; nos outros navegadores cada Salvar baixa uma cópia na pasta de downloads.</Field>
+            <Field label="Salvar como">Grava numa pasta ou com um nome diferente. O novo arquivo passa a ser o que o Salvar atualiza.</Field>
+            <Field label="Abrir">Carrega um projeto .lean e substitui os dados de todas as abas. O arquivo aberto passa a ser o que o Salvar atualiza. Também abre os arquivos antigos: o .lean anterior (só as abas da Central), o projeto do MFV e o backup do Gantt.</Field>
             <Field label="Baixar Word">Gera o laudo técnico completo em .docx, já formatado, com introdução, plano de ação, resultados de cada indicador selecionado e conclusão.</Field>
           </FieldGroup>
           <Warn>

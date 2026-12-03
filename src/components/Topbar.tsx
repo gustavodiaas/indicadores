@@ -1,9 +1,10 @@
-import { FileText, BarChart3, ShieldAlert, Upload, Download, SpellCheck } from "lucide-react";
+import { FileText, BarChart3, ShieldAlert, Upload, Download, SpellCheck, FilePlus2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { corretorAtivo, definirCorretorAtivo } from "@/lib/corretor/corretor-dom";
 import { AppState } from "@/store/useAppStore";
 import { toast } from "sonner";
 import { buildProjectFile, parseOpenedFile, projectFileName, saveWithPicker, writeProjectParts } from "@/lib/project-file";
+import { arquivoAtual, escolherArquivoParaAbrir, esquecerArquivo, EVENTO_ARQUIVO_ATUAL, lembrarArquivo, salvarNoArquivoAtual } from "@/lib/arquivo-atual";
 
 const OPENED_FLAG = "projeto-aberto-msg";
 
@@ -24,7 +25,11 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
     toast.success(novo ? "Corretor ortográfico ligado." : "Corretor ortográfico desligado.");
   };
 
-  const handleImportClick = () => {
+  /** Abrir: no Chrome/Edge usa a janela que permite depois salvar por cima do mesmo arquivo. */
+  const handleImportClick = async () => {
+    const escolhido = await escolherArquivoParaAbrir();
+    if (escolhido === "cancelado") return;
+    if (escolhido) { await processarArquivo(escolhido.file, escolhido.handle); return; }
     fileInputRef.current?.click();
   };
 
@@ -36,17 +41,54 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
     } catch { /* ignora */ }
   }, []);
 
-  /** Salva um único arquivo com todas as abas, perguntando em que pasta salvar. */
-  const handleExportLean = async () => {
+  // Arquivo .lean em uso: o Salvar grava direto nele.
+  const [arquivo, setArquivo] = useState<string | null>(null);
+  useEffect(() => {
+    const ler = () => { void arquivoAtual().then((a) => setArquivo(a?.nome ?? null)); };
+    ler();
+    window.addEventListener(EVENTO_ARQUIVO_ATUAL, ler);
+    return () => window.removeEventListener(EVENTO_ARQUIVO_ATUAL, ler);
+  }, []);
+
+  /** "Salvar como": pergunta a pasta e o nome; o arquivo escolhido passa a ser o arquivo em uso. */
+  const handleSaveAs = async () => {
     try {
       const contents = JSON.stringify(buildProjectFile(state), null, 2);
       const result = await saveWithPicker(contents, projectFileName(state.resumo?.nomeEmpresa));
-      if (result === "salvo") toast.success("Projeto salvo com todas as abas.");
+      if (result === "salvo") toast.success("Projeto salvo com todas as abas. Os próximos \"Salvar\" atualizam este arquivo.");
       if (result === "baixado") toast.success("Projeto salvo na pasta de downloads (este navegador não permite escolher a pasta).");
     } catch (error: any) {
       toast.error(`Erro ao salvar: ${error?.message || "Falha desconhecida"}`);
     }
   };
+
+  /** "Salvar": atualiza o arquivo em uso; sem arquivo em uso, funciona como "Salvar como". */
+  const handleSave = async () => {
+    try {
+      const contents = JSON.stringify(buildProjectFile(state), null, 2);
+      const r = await salvarNoArquivoAtual(contents);
+      if (r.resultado === "salvo") { toast.success(`Salvo em ${r.nome}`); return; }
+      if (r.resultado === "sumiu") toast.info("O arquivo em uso foi movido ou apagado. Escolha onde salvar.");
+      if (r.resultado === "sem-permissao") toast.info("Sem permissão para gravar no arquivo em uso. Escolha onde salvar.");
+      await handleSaveAs();
+    } catch (error: any) {
+      toast.error(`Erro ao salvar: ${error?.message || "Falha desconhecida"}`);
+    }
+  };
+
+  // Ctrl+S salva no arquivo em uso.
+  const salvarRef = useRef(handleSave);
+  salvarRef.current = handleSave;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void salvarRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const reloadWith = (msg: string) => {
     try { sessionStorage.setItem(OPENED_FLAG, msg); } catch { /* ignora */ }
@@ -56,14 +98,20 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    await processarArquivo(file);
+  };
 
+  const processarArquivo = async (file: File, handle?: FileSystemFileHandle) => {
     try {
       const opened = parseOpenedFile(await file.text());
 
       if (opened.kind === "projeto") {
         if (!window.confirm("Abrir este projeto substitui os dados atuais de todas as abas (Central, MFV e Gantt). Continuar?")) return;
         writeProjectParts(opened.parts);
-        reloadWith("Projeto aberto com todas as abas.");
+        // O arquivo aberto vira o arquivo em uso; sem o atalho (outro navegador), esquece o anterior
+        // para o Salvar não gravar este projeto por cima de outro arquivo.
+        if (handle) await lembrarArquivo(handle); else await esquecerArquivo();
+        reloadWith(handle ? `Projeto aberto: ${file.name}. O "Salvar" atualiza este arquivo.` : "Projeto aberto com todas as abas.");
         return;
       }
       if (opened.kind === "mfv") {
@@ -171,14 +219,30 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
             className="hidden"
           />
 
-          <button
-            onClick={handleExportLean}
-            title="Salvar o projeto inteiro (todas as abas, MFV e Gantt) num arquivo .lean, escolhendo a pasta"
-            className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium bg-black/[0.04] dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-black/[0.07] dark:hover:bg-white/[0.13] rounded-[10px] transition-colors active:scale-[0.98]"
-          >
-            <Download className="h-4 w-4" />
-            Salvar
-          </button>
+          <div className="flex items-stretch rounded-[10px] bg-black/[0.04] dark:bg-white/[0.08]">
+            <button
+              onClick={handleSave}
+              title={arquivo
+                ? `Atualizar o arquivo ${arquivo} com todas as abas (Ctrl+S)`
+                : "Salvar o projeto inteiro (todas as abas, MFV e Gantt) num arquivo .lean, escolhendo a pasta (Ctrl+S)"}
+              className="flex items-center gap-2 pl-4 pr-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] rounded-l-[10px] transition-colors active:scale-[0.98]"
+            >
+              <Download className="h-4 w-4" />
+              <span className="flex flex-col items-start leading-tight">
+                Salvar
+                {arquivo && <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 max-w-[18ch] truncate">{arquivo}</span>}
+              </span>
+            </button>
+            <button
+              onClick={handleSaveAs}
+              title="Salvar como: escolher outra pasta ou outro nome de arquivo"
+              aria-label="Salvar como"
+              className="flex items-center px-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] border-l border-black/[0.08] dark:border-white/10 rounded-r-[10px] transition-colors active:scale-[0.98]"
+            >
+              <FilePlus2 className="h-4 w-4" />
+              <span className="ml-1.5 hidden xl:inline">Salvar como</span>
+            </button>
+          </div>
 
           <button 
             onClick={handleImportClick}

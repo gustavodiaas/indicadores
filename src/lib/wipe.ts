@@ -13,7 +13,7 @@ export const WIPE_KEYS = [
 ];
 
 /** Arquivos carregados (IndexedDB): modelo do relatório, projetos do MFV e vídeos do Gantt. */
-export const WIPE_DATABASES = ["central-indicadores", "mfv-projects", "exata.trabalhoPadronizado.videos"];
+export const WIPE_DATABASES = ["central-indicadores", "mfv-projects", "exata.trabalhoPadronizado.videos", "central-arquivo-atual"];
 
 function deleteDatabase(name: string): Promise<void> {
   return new Promise(resolve => {

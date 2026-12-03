@@ -2,6 +2,8 @@
 // indicadores, 5W2H, A3, GBO, Relatório), MFV e Gantt — num só JSON.
 // Abre também os arquivos antigos: o .lean só da Central, o projeto do MFV e o backup do Gantt.
 
+import { lembrarArquivo, TIPOS_LEAN } from "./arquivo-atual";
+
 export const PROJECT_FORMAT = "central-indicadores-projeto";
 
 /** Onde cada parte fica guardada no navegador. */
@@ -87,19 +89,18 @@ export const projectFileName = (empresa?: string) =>
 /**
  * Salva o arquivo perguntando a pasta e o nome (Chrome e Edge).
  * Nos navegadores sem essa janela, baixa o arquivo na pasta de downloads.
+ * O arquivo escolhido passa a ser o "arquivo em uso": o próximo Salvar grava direto nele.
  * Retorna "salvo", "baixado" ou "cancelado".
  */
 export async function saveWithPicker(contents: string, suggestedName: string): Promise<"salvo" | "baixado" | "cancelado"> {
   const picker = (window as any).showSaveFilePicker;
   if (typeof picker === "function") {
     try {
-      const handle = await picker({
-        suggestedName,
-        types: [{ description: "Projeto da Central de Indicadores", accept: { "application/json": [".lean"] } }],
-      });
+      const handle = await picker({ suggestedName, types: TIPOS_LEAN });
       const writable = await handle.createWritable();
       await writable.write(new Blob([contents], { type: "application/json" }));
       await writable.close();
+      await lembrarArquivo(handle);
       return "salvo";
     } catch (error: any) {
       if (error?.name === "AbortError") return "cancelado";
