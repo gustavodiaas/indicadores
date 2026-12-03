@@ -45,23 +45,31 @@ function avisar() {
   window.dispatchEvent(new CustomEvent(EVENTO_ARQUIVO_ATUAL));
 }
 
+// O atalho entregue pela janela do navegador já vem com permissão de gravar; enquanto o app está aberto
+// ele é usado direto. A cópia do IndexedDB serve para lembrar o arquivo depois de fechar e abrir.
+let emMemoria: ArquivoAtual | null = null;
+
 export async function lembrarArquivo(handle: FileSystemFileHandle) {
+  emMemoria = { handle, nome: handle.name };
   try {
     await operar("readwrite", (s) => s.put({ handle, nome: handle.name } satisfies ArquivoAtual, CHAVE));
-  } catch { /* sem IndexedDB: o próximo Salvar pergunta a pasta de novo */ }
+  } catch { /* sem IndexedDB: vale até fechar o app */ }
   avisar();
 }
 
 export async function esquecerArquivo() {
+  emMemoria = null;
   try { await operar("readwrite", (s) => s.delete(CHAVE)); } catch { /* ignora */ }
   avisar();
 }
 
 export async function arquivoAtual(): Promise<ArquivoAtual | null> {
   if (!podeLembrarArquivo()) return null;
+  if (emMemoria) return emMemoria;
   try {
     const salvo = await operar<ArquivoAtual | undefined>("readonly", (s) => s.get(CHAVE));
-    return salvo?.handle ? salvo : null;
+    if (salvo?.handle) emMemoria = salvo;
+    return emMemoria;
   } catch {
     return null;
   }
@@ -73,27 +81,36 @@ async function gravar(handle: FileSystemFileHandle, conteudo: string) {
   await writable.close();
 }
 
+export type ResultadoSalvar =
+  | { resultado: "salvo"; nome: string }
+  | { resultado: "sem-arquivo" }
+  | { resultado: "sem-permissao" | "sumiu"; nome: string; handle: FileSystemFileHandle; detalhe?: string };
+
 /**
- * Grava por cima do arquivo em uso. Na primeira vez depois de abrir o app,
- * o navegador pergunta uma vez se pode salvar as alterações nele.
+ * Grava por cima do arquivo em uso. Se o navegador ainda não deu permissão
+ * (primeira vez depois de abrir o app), ele pergunta uma vez se pode salvar no arquivo.
  */
-export async function salvarNoArquivoAtual(conteudo: string): Promise<{ resultado: "salvo"; nome: string } | { resultado: "sem-arquivo" | "sem-permissao" | "sumiu" }> {
+export async function salvarNoArquivoAtual(conteudo: string): Promise<ResultadoSalvar> {
   const atual = await arquivoAtual();
   if (!atual) return { resultado: "sem-arquivo" };
   const h: any = atual.handle;
+  const nome = atual.nome;
   try {
-    let permissao = typeof h.queryPermission === "function" ? await h.queryPermission({ mode: "readwrite" }) : "granted";
-    if (permissao !== "granted" && typeof h.requestPermission === "function") permissao = await h.requestPermission({ mode: "readwrite" });
-    if (permissao !== "granted") return { resultado: "sem-permissao" };
+    // Pede permissão antes de gravar, ainda dentro do clique (o navegador só mostra o aviso assim).
+    const permissao = typeof h.queryPermission === "function" ? await h.queryPermission({ mode: "readwrite" }) : "granted";
+    if (permissao !== "granted" && typeof h.requestPermission === "function") {
+      const pedido = await h.requestPermission({ mode: "readwrite" });
+      if (pedido !== "granted") return { resultado: "sem-permissao", nome, handle: atual.handle, detalhe: `permissão: ${pedido}` };
+    }
     await gravar(atual.handle, conteudo);
-    return { resultado: "salvo", nome: atual.nome };
+    return { resultado: "salvo", nome };
   } catch (erro: any) {
     // Arquivo apagado, movido ou renomeado fora do app.
-    if (erro?.name === "NotFoundError" || erro?.name === "NotReadableError") {
+    if (erro?.name === "NotFoundError") {
       await esquecerArquivo();
-      return { resultado: "sumiu" };
+      return { resultado: "sumiu", nome, handle: atual.handle };
     }
-    throw erro;
+    return { resultado: "sem-permissao", nome, handle: atual.handle, detalhe: `${erro?.name || "erro"}: ${erro?.message || ""}`.trim() };
   }
 }
 

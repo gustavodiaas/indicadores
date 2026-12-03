@@ -51,11 +51,13 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
   }, []);
 
   /** "Salvar como": pergunta a pasta e o nome; o arquivo escolhido passa a ser o arquivo em uso. */
-  const handleSaveAs = async () => {
+  const handleSaveAs = async (mesmoArquivo?: { nome: string; handle: FileSystemFileHandle }) => {
     try {
       const contents = JSON.stringify(buildProjectFile(state), null, 2);
-      const result = await saveWithPicker(contents, projectFileName(state.resumo?.nomeEmpresa));
-      if (result === "salvo") toast.success("Projeto salvo com todas as abas. Os próximos \"Salvar\" atualizam este arquivo.");
+      const result = await saveWithPicker(contents, mesmoArquivo?.nome ?? projectFileName(state.resumo?.nomeEmpresa), mesmoArquivo?.handle);
+      if (result === "salvo") toast.success(mesmoArquivo
+        ? `Salvo em ${mesmoArquivo.nome}. Até fechar o app, o Salvar grava direto, sem perguntar.`
+        : "Projeto salvo com todas as abas. Os próximos \"Salvar\" atualizam este arquivo.");
       if (result === "baixado") toast.success("Projeto salvo na pasta de downloads (este navegador não permite escolher a pasta).");
     } catch (error: any) {
       toast.error(`Erro ao salvar: ${error?.message || "Falha desconhecida"}`);
@@ -68,8 +70,15 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
       const contents = JSON.stringify(buildProjectFile(state), null, 2);
       const r = await salvarNoArquivoAtual(contents);
       if (r.resultado === "salvo") { toast.success(`Salvo em ${r.nome}`); return; }
-      if (r.resultado === "sumiu") toast.info("O arquivo em uso foi movido ou apagado. Escolha onde salvar.");
-      if (r.resultado === "sem-permissao") toast.info("Sem permissão para gravar no arquivo em uso. Escolha onde salvar.");
+      if (r.resultado === "sem-permissao") {
+        // Aberto do disco, o navegador não guarda a permissão depois de fechar o app:
+        // abre a janela já na pasta e com o nome do arquivo; basta confirmar uma vez.
+        console.info("Salvar: sem permissão no arquivo em uso;", r.detalhe);
+        toast.info(`Confirme uma vez para gravar em ${r.nome}. Depois o Salvar grava direto até fechar o app.`, { duration: 8000 });
+        await handleSaveAs({ nome: r.nome, handle: r.handle });
+        return;
+      }
+      if (r.resultado === "sumiu") toast.info(`O arquivo ${r.nome} foi movido ou apagado. Escolha onde salvar.`);
       await handleSaveAs();
     } catch (error: any) {
       toast.error(`Erro ao salvar: ${error?.message || "Falha desconhecida"}`);
@@ -234,13 +243,13 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
               </span>
             </button>
             <button
-              onClick={handleSaveAs}
+              onClick={() => handleSaveAs()}
               title="Salvar como: escolher outra pasta ou outro nome de arquivo"
               aria-label="Salvar como"
               className="flex items-center px-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] border-l border-black/[0.08] dark:border-white/10 rounded-r-[10px] transition-colors active:scale-[0.98]"
             >
               <FilePlus2 className="h-4 w-4" />
-              <span className="ml-1.5 hidden xl:inline">Salvar como</span>
+              <span className="ml-1.5">Salvar como</span>
             </button>
           </div>
 

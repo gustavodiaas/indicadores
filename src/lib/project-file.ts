@@ -92,11 +92,11 @@ export const projectFileName = (empresa?: string) =>
  * O arquivo escolhido passa a ser o "arquivo em uso": o próximo Salvar grava direto nele.
  * Retorna "salvo", "baixado" ou "cancelado".
  */
-export async function saveWithPicker(contents: string, suggestedName: string): Promise<"salvo" | "baixado" | "cancelado"> {
+export async function saveWithPicker(contents: string, suggestedName: string, startIn?: FileSystemHandle): Promise<"salvo" | "baixado" | "cancelado"> {
   const picker = (window as any).showSaveFilePicker;
   if (typeof picker === "function") {
     try {
-      const handle = await picker({ suggestedName, types: TIPOS_LEAN });
+      const handle = await picker({ suggestedName, types: TIPOS_LEAN, ...(startIn ? { startIn } : {}) });
       const writable = await handle.createWritable();
       await writable.write(new Blob([contents], { type: "application/json" }));
       await writable.close();
