@@ -104,7 +104,7 @@ export function GBOChart({ operations, timeUnit, taktTime, taktTimeUnit, demandU
               Original: {formatNum(operations.find((op) => op.name === data.name)?.time || 0)} {getPtUnit(data.originalUnit)}
             </p>
           )}
-          {data.isBottleneck && <p className="text-xs font-medium mt-1" style={{ color: "#EF4444" }}>🔴 Processo Restritivo</p>}
+          {data.isBottleneck && <p className="text-xs font-medium mt-1" style={{ color: "#EF4444" }}>🔴 Operação Gargalo</p>}
         </div>
       )
     }
@@ -182,13 +182,13 @@ export function GBOChart({ operations, timeUnit, taktTime, taktTimeUnit, demandU
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0, 87, 255, 0.04)', radius: 8 }} />
             <ReferenceLine y={averageTime} stroke="#94A3B8" strokeDasharray="5 5" opacity={0.7} />
             {taktTimeInDisplayUnit && (
-          <ReferenceLine y={taktTimeInDisplayUnit} stroke="#3B82F6" strokeDasharray="8 4" strokeWidth={2} opacity={0.95} />
+          <ReferenceLine y={taktTimeInDisplayUnit} stroke="#A855F7" strokeDasharray="8 4" strokeWidth={2} opacity={0.95} />
             )}
             <Bar dataKey="time" radius={[6, 6, 0, 0]} isAnimationActive={false} maxBarSize={60}>
               {chartData.map((entry, index) => (
                 <Cell
                   key={`cell-${index}`}
-                  fill={entry.exceedsTakt ? "#EF4444" : "#1D4ED8"}
+                  fill={entry.exceedsTakt ? "#EF4444" : "#FF6B00"}
                   className="transition-all duration-300 hover:opacity-80"
                 />
               ))}
@@ -199,7 +199,7 @@ export function GBOChart({ operations, timeUnit, taktTime, taktTimeUnit, demandU
 
       <div className="flex items-center justify-center gap-6 mt-2 text-xs flex-wrap font-medium text-muted-foreground">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-sm bg-[#1D4ED8]"></div>
+          <div className="w-3 h-3 rounded-sm bg-[#FF6B00]"></div>
           <span>Operação Normal</span>
         </div>
         <div className="flex items-center gap-2">
@@ -212,7 +212,7 @@ export function GBOChart({ operations, timeUnit, taktTime, taktTimeUnit, demandU
         </div>
         {taktTimeInDisplayUnit && (
           <div className="flex items-center gap-2">
-            <div className="w-4 h-0.5 bg-[#3B82F6] border-t-2 border-dashed"></div>
+            <div className="w-4 h-0.5 bg-[#A855F7] border-t-2 border-dashed"></div>
             <span>Takt Time</span>
           </div>
         )}

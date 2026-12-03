@@ -12,7 +12,7 @@ export function KpiCard({ label, value, suffix, trend }: Props) {
   const isNegative = trend !== undefined && trend < 0;
   
   const trendColor = isPositive 
-    ? "text-blue-700 bg-blue-50 border-blue-100 dark:text-blue-300 dark:bg-blue-500/10 dark:border-blue-500/20" 
+    ? "text-emerald-700 bg-emerald-50 border-emerald-100 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/20" 
     : isNegative 
       ? "text-rose-600 bg-rose-50 border-rose-100 dark:text-rose-400 dark:bg-rose-950/30 dark:border-rose-900/50" 
       : "text-slate-600 bg-slate-100 border-slate-200 dark:text-slate-400 dark:bg-white/[0.06] dark:border-white/10";
@@ -20,7 +20,7 @@ export function KpiCard({ label, value, suffix, trend }: Props) {
   const TrendIcon = isPositive ? TrendingUp : isNegative ? TrendingDown : Minus;
 
   return (
-    <div className="metric-surface relative overflow-hidden flex flex-col p-5 bg-white/80 dark:bg-[#1C1C1E]/90 border border-black/[0.04] dark:border-white/[0.07] rounded-[20px] shadow-[0_14px_38px_rgba(15,23,42,0.05)] backdrop-blur-xl transition-all duration-200 group before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-[#1E3A8A] before:via-[#3B82F6] before:to-[#1D4ED8]">
+    <div className="metric-surface relative overflow-hidden flex flex-col p-5 bg-white/80 dark:bg-[#1C1C1E]/90 border border-black/[0.04] dark:border-white/[0.07] rounded-[20px] shadow-[0_14px_38px_rgba(15,23,42,0.05)] backdrop-blur-xl transition-all duration-200 group before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-[#7C3AED] before:via-[#30B76B] before:to-[#FF6B00]">
       <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
         {label}
       </span>

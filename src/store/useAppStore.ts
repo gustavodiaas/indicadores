@@ -1,15 +1,12 @@
-import { useState, useCallback, useSyncExternalStore } from "react";
-import { emptyProposta, type PropostaData } from "@/lib/proposta-parser";
+import { useState, useCallback, useEffect } from "react";
 
-export type ModuleKey = "home" | "resumo" | "produtividade" | "payback" | "movimentacao" | "qualidade" | "disponibilidade" | "leadtime" | "area" | "gbo" | "planoAcao" | "a3" | "gantt" | "mfv" | "proposta" | "relatorio" | "manual";
+export type ModuleKey = "home" | "resumo" | "produtividade" | "payback" | "movimentacao" | "qualidade" | "disponibilidade" | "leadtime" | "area" | "gbo" | "planoAcao" | "a3" | "gantt" | "manual";
 
 export interface ProdutividadeData { 
   volumeT1: number; volumeT3: number; 
   horasT1: number; horasT3: number; 
   operadoresT1: number; operadoresT3: number; 
   unidade: string; 
-  /** Laudo Operacional editado à mão (null/ausente = texto gerado). */
-  laudoEditado?: string | null;
 }
 export interface PaybackData { 
   tipoSalario: "bruto" | "encargos"; 
@@ -22,8 +19,6 @@ export interface PaybackData {
   dedicacaoFinal: number; 
   valorConsultoria: number; 
   investimentoExtra: number; 
-  /** Laudo de Payback editado à mão (null/ausente = texto gerado). */
-  laudoEditado?: string | null;
 }
 
 export interface MovimentacaoData { 
@@ -40,11 +35,7 @@ export interface DisponibilidadeData { tempoTotalT1: number; tempoTotalT3: numbe
 export interface AreaData { areaT1: number; areaT3: number; valorAluguel: number; }
 
 export interface PlanoAcaoItem { id: string; what: string; why: string; where: string; start: string; end: string; who: string; how: string; howMuch: string; percent: number; obs: string; status: string; origin?: "resumo" | "5w2h"; }
-export interface PlanoAcaoMetadata {
-  dataCriacao: string; respCriacao: string; objetivo: string; meta: string; dataRevisao: string; respRevisao: string; indicador: string;
-  /** Cabeçalho do plano. Ausente = usar o da Proposta/Relatório (ver planoCabecalho). */
-  empresa?: string; responsavelEmpresa?: string; consultor?: string;
-}
+export interface PlanoAcaoMetadata { dataCriacao: string; respCriacao: string; objetivo: string; meta: string; dataRevisao: string; respRevisao: string; indicador: string; }
 export interface PlanoAcaoData { metadata: PlanoAcaoMetadata; acoes: PlanoAcaoItem[]; }
 
 export interface ResumoData { 
@@ -53,9 +44,6 @@ export interface ResumoData {
   metodo: "empurrada" | "puxada" | ""; origem: string; oportunidades: string; 
   problemas: string; atuacao: string; motivacao: string; ferramentas: string; 
   indicadoresConclusao: string[]; 
-  /** Textos editados à mão na tela do Resumo (null/ausente = texto gerado). */
-  descricaoEditada?: string | null;
-  conclusaoEditada?: string | null;
 }
 export interface GboOperation { id: string; name: string; time: number; }
 export interface GboData { turnoTempo: number; turnoUnidade: "minutes" | "hours"; demanda: number; demandaUnidade: string; tempoUnidade: "minutes" | "seconds"; operacoes: GboOperation[]; tituloGrafico?: string; }
@@ -85,37 +73,13 @@ export interface A3Data {
   observacoes: string;
 }
 
-/** Campos do Relatório de Atendimento que não existem em outras abas. */
-export interface RelatorioData {
-  /** Obsoletos: hoje ficam no Resumo (atuacao/motivacao); só lidos para migrar dados antigos. */
-  linha: string | null;
-  motivo: string | null;
-  familia: string;
-  /** [0] = Consultor(a) SENAI (obrigatório); [1..4] = se aplicável. */
-  consultores: string[];
-  /** UOs além da IST - Mecatrônica (se aplicável). */
-  outrasUOs: string[];
-  /** Datas no formato AAAA-MM-DD. */
-  dataAceitacao: string;
-  dataExecucao: string;
-  dataEncerramento: string;
-  /** Porte escolhido aqui quando a Proposta não informa (vazio = usar o da Proposta). */
-  porte?: "micro" | "pequena" | "";
-}
-
-export const emptyRelatorio: RelatorioData = {
-  linha: null, motivo: null, familia: "", consultores: ["", "", "", "", ""], outrasUOs: ["", ""],
-  dataAceitacao: "", dataExecucao: "", dataEncerramento: "",
-};
-
 export interface AppState { 
   produtividade: ProdutividadeData; payback: PaybackData; movimentacao: MovimentacaoData; 
   qualidade: QualidadeData; disponibilidade: DisponibilidadeData; leadtime: LeadTimeData; 
-  area: AreaData; resumo: ResumoData; gbo: GboData; planoAcao: PlanoAcaoData; a3: A3Data; proposta: PropostaData;
-  relatorio: RelatorioData;
+  area: AreaData; resumo: ResumoData; gbo: GboData; planoAcao: PlanoAcaoData; a3: A3Data; 
 }
 
-export const defaultState: AppState = {
+const defaultState: AppState = {
   produtividade: { volumeT1: 0, volumeT3: 0, horasT1: 8, horasT3: 8, operadoresT1: 1, operadoresT3: 1, unidade: "peças" },
   payback: { tipoSalario: "bruto", modoInsercaoSalario: "total", salarioBaseInicial: 0, encargosInicial: 0, dedicacaoInicial: 100, salarioBaseFinal: 0, encargosFinal: 0, dedicacaoFinal: 100, valorConsultoria: 0, investimentoExtra: 0 },
   movimentacao: { distanciaT1: 0, distanciaT3: 0, tempoT1: 0, tempoT3: 0, unidadeTempo: "minutos", ferramentaUtilizada: "", acaoMelhoria: "", exibirNoLaudo: "ambos" },
@@ -126,9 +90,7 @@ export const defaultState: AppState = {
   resumo: { nomeEmpresa: "", cidade: "", ramo: "", especialista: "", totalColaboradores: 0, turnos: 1, processos: "", metodo: "", origem: "", oportunidades: "", problemas: "", atuacao: "", motivacao: "", ferramentas: "", indicadoresConclusao: ["produtividade", "payback"] }, 
   gbo: { turnoTempo: 0, turnoUnidade: "hours", demanda: 0, demandaUnidade: "peças", tempoUnidade: "seconds", operacoes: [], tituloGrafico: "Gráfico de Balanceamento de Operações (GBO)" },
   planoAcao: { metadata: { dataCriacao: "", respCriacao: "", objetivo: "", meta: "", dataRevisao: "", respRevisao: "", indicador: "" }, acoes: [] },
-  a3: { titulo: "", data: "", aprovacoes: "", background: "", objetivos: "", estadoAtual: "", analise: "", estadoFuturo: "", planoAcao: [], indicadores: [], observacoes: "" },
-  proposta: emptyProposta,
-  relatorio: emptyRelatorio,
+  a3: { titulo: "", data: "", aprovacoes: "", background: "", objetivos: "", estadoAtual: "", analise: "", estadoFuturo: "", planoAcao: [], indicadores: [], observacoes: "" }
 };
 
 const mergeDeep = (target: any, source: any) => {
@@ -143,88 +105,50 @@ const mergeDeep = (target: any, source: any) => {
   return output;
 };
 
-/**
- * "Linha de produção" e "Motivo" do Relatório são os mesmos campos do Resumo
- * (Área de Atuação/Intervenção e Motivação da Escolha). Textos digitados antes no
- * Relatório (versão antiga, guardados à parte) passam para o Resumo.
- */
-export function syncRelatorioResumo(s: AppState): AppState {
-  const rel = s.relatorio;
-  if (!rel || (rel.linha == null && rel.motivo == null)) return s;
-  const resumo = { ...s.resumo };
-  if (rel.linha != null && rel.linha.trim() && !resumo.atuacao?.trim()) resumo.atuacao = rel.linha;
-  if (rel.motivo != null && rel.motivo.trim() && !resumo.motivacao?.trim()) resumo.motivacao = rel.motivo;
-  return { ...s, resumo, relatorio: { ...rel, linha: null, motivo: null } };
-}
-
-const loadMerged = (data: any): AppState => syncRelatorioResumo(mergeDeep(defaultState, data));
-
 const safeDiv = (num: number, den: number) => {
   const n = Number(num);
   const d = Number(den);
   return (d > 0 && !isNaN(n) && !isNaN(d)) ? n / d : 0;
 };
 
-// Um único estado para o app inteiro. Antes cada componente que chamava useAppStore() tinha a própria
-// cópia e gravava a cópia inteira no navegador: o GBO, ao salvar, apagava o que fora digitado nas outras abas.
-const STATE_KEY = "consultoria-lean-state";
-
-function readSaved(): AppState {
-  try {
-    const saved = localStorage.getItem(STATE_KEY);
-    return saved ? loadMerged(JSON.parse(saved)) : defaultState;
-  } catch {
-    return defaultState;
-  }
-}
-
-let shared: AppState | null = null;
-const listeners = new Set<() => void>();
-const getShared = () => (shared ??= readSaved());
-const notify = () => listeners.forEach(l => l());
-
-function setShared(next: AppState | ((prev: AppState) => AppState), persist = true) {
-  shared = typeof next === "function" ? next(getShared()) : next;
-  if (persist) {
-    try { localStorage.setItem(STATE_KEY, JSON.stringify(shared)); } catch { /* armazenamento cheio ou bloqueado */ }
-  }
-  notify();
-}
-
-/** Recarrega do navegador o que outra parte (ou outra aba) gravou, sem regravar. */
-const reloadShared = () => setShared(readSaved(), false);
-
-if (typeof window !== "undefined") {
-  window.addEventListener("app-data-sync", reloadShared);
-  // Outra aba do navegador gravou: esta passa a mostrar o mesmo e não sobrescreve com dados antigos.
-  window.addEventListener("storage", e => { if (e.key === STATE_KEY && e.newValue) reloadShared(); });
-}
-
-/** Só para testes: volta a ler do navegador na próxima chamada. */
-export const resetSharedStateForTests = () => { shared = null; };
-
 export function useAppStore() {
-  const state = useSyncExternalStore(
-    useCallback((cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, []),
-    getShared,
-  );
-
-  const [activeModule, setActiveModuleState] = useState<ModuleKey>(() => {
+  const [state, setState] = useState<AppState>(() => {
+    try {
+      const saved = localStorage.getItem("consultoria-lean-state");
+      if (!saved) return defaultState;
+      const parsed = JSON.parse(saved);
+      return mergeDeep(defaultState, parsed);
+    } catch {
+      return defaultState;
+    }
+  });
+  
+  const [activeModule, setActiveModule] = useState<ModuleKey>(() => {
     try { return (localStorage.getItem("consultoria-lean-module") as ModuleKey) || "home"; } catch { return "home"; }
   });
-  const setActiveModule = useCallback((m: ModuleKey) => {
-    setActiveModuleState(m);
-    try { localStorage.setItem("consultoria-lean-module", m); } catch { /* ignora */ }
+
+  useEffect(() => { localStorage.setItem("consultoria-lean-state", JSON.stringify(state)); }, [state]);
+  useEffect(() => { localStorage.setItem("consultoria-lean-module", activeModule); }, [activeModule]);
+
+  useEffect(() => {
+    const handleSync = () => {
+      try {
+        const saved = localStorage.getItem("consultoria-lean-state");
+        if (saved) setState(mergeDeep(defaultState, JSON.parse(saved)));
+      } catch {}
+    };
+    window.addEventListener("app-data-sync", handleSync);
+    return () => window.removeEventListener("app-data-sync", handleSync);
   }, []);
 
   const updateModule = useCallback(<K extends keyof AppState>(key: K, data: Partial<AppState[K]>) => {
-    setShared(prev => ({ ...prev, [key]: { ...prev[key], ...data } as any }));
+    setState(prev => ({ ...prev, [key]: { ...prev[key], ...data } as any }));
   }, []);
 
-  const loadState = useCallback((data: AppState) => { setShared(loadMerged(data)); }, []);
-  const clearData = useCallback(() => {
-    localStorage.removeItem(STATE_KEY);
-    window.location.reload();
+  const loadState = useCallback((data: AppState) => { setState(mergeDeep(defaultState, data)); }, []);
+  const clearData = useCallback(() => { 
+    localStorage.removeItem("consultoria-lean-state"); 
+    window.location.reload(); 
   }, []);
 
   return { state, activeModule, setActiveModule, updateModule, loadState, clearData };

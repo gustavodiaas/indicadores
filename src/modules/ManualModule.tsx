@@ -22,7 +22,7 @@ function P({ children }: { children: React.ReactNode }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="py-2.5 border-b border-slate-100 dark:border-white/10 last:border-b-0">
-      <span className="block text-[11px] font-bold text-[#1E3A8A] dark:text-[#93C5FD] uppercase tracking-widest mb-0.5">{label}</span>
+      <span className="block text-[11px] font-bold text-[#7C3AED] dark:text-[#C084FC] uppercase tracking-widest mb-0.5">{label}</span>
       <span className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">{children}</span>
     </div>
   );
@@ -38,7 +38,7 @@ function FieldGroup({ children }: { children: React.ReactNode }) {
 
 function Formula({ children }: { children: React.ReactNode }) {
   return (
-    <div className="bg-slate-900 dark:bg-black text-[#1D4ED8] dark:text-[#60A5FA] font-mono text-[12px] rounded-xl p-4 mb-4 overflow-x-auto whitespace-pre leading-relaxed">
+    <div className="bg-slate-900 dark:bg-black text-[#FF6B00] font-mono text-[12px] rounded-xl p-4 mb-4 overflow-x-auto whitespace-pre leading-relaxed">
       {children}
     </div>
   );
@@ -46,8 +46,8 @@ function Formula({ children }: { children: React.ReactNode }) {
 
 function Tip({ children }: { children: React.ReactNode }) {
   return (
-          <div className="flex gap-3 bg-[#1E3A8A]/[0.07] dark:bg-[#93C5FD]/10 border border-[#1E3A8A]/15 dark:border-[#93C5FD]/15 rounded-xl p-4 mb-4">
-      <Info className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0 mt-0.5" />
+          <div className="flex gap-3 bg-[#7C3AED]/[0.07] dark:bg-[#C084FC]/10 border border-[#7C3AED]/15 dark:border-[#C084FC]/15 rounded-xl p-4 mb-4">
+      <Info className="w-4 h-4 text-[#FF6B00] shrink-0 mt-0.5" />
       <span className="text-[12.5px] text-slate-700 dark:text-slate-300 leading-relaxed">{children}</span>
     </div>
   );
@@ -66,7 +66,7 @@ function DoDont({ can, children }: { can: boolean; children: React.ReactNode }) 
   return (
     <div className="flex items-start gap-2.5 mb-2">
       {can
-        ? <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+        ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
         : <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />}
       <span className="text-[12.5px] text-slate-600 dark:text-slate-300 leading-relaxed">{children}</span>
     </div>
@@ -121,7 +121,7 @@ function renderContent(id: SectionId) {
           <Tip>
             Tudo é salvo apenas no navegador do computador em que você está trabalhando (armazenamento local). Nada é
             enviado para nenhum servidor. Isso significa que os dados não sincronizam entre computadores e podem ser
-            perdidos se você limpar o cache do navegador. Use "Salvar" com frequência para não perder o trabalho.
+            perdidos se você limpar o cache do navegador. Use "Exportar Dados" com frequência para não perder o trabalho.
           </Tip>
         </>
       );
@@ -130,17 +130,17 @@ function renderContent(id: SectionId) {
       return (
         <>
           <P>
-            A barra superior aparece em todas as abas, exceto Home, Gantt e MFV. Ela mostra o nome do cliente em andamento.
+            A barra superior aparece na maioria das abas (some em Home, GBO, 5W2H e A3, que têm seus próprios controles).
             Ela tem três funções:
           </P>
           <FieldGroup>
-            <Field label="Salvar">Gera um único arquivo .lean com o projeto inteiro: Proposta, Resumo, indicadores, 5W2H, A3, GBO, Relatório, MFV e Gantt. No Chrome e no Edge abre a janela para escolher a pasta e o nome; nos outros navegadores vai para a pasta de downloads.</Field>
-            <Field label="Abrir">Carrega um projeto .lean e substitui os dados de todas as abas. Também abre os arquivos antigos: o .lean anterior (só as abas da Central), o projeto do MFV e o backup do Gantt.</Field>
+            <Field label="Exportar Dados">Baixa um arquivo .lean (formato JSON) com os dados de Resumo, Produtividade, Payback, Movimentação, Qualidade, Disponibilidade, Lead Time e Área. Serve como backup do projeto.</Field>
+            <Field label="Importar Dados">Carrega um arquivo .lean exportado anteriormente e preenche essas mesmas abas automaticamente.</Field>
             <Field label="Baixar Word">Gera o laudo técnico completo em .docx, já formatado, com introdução, plano de ação, resultados de cada indicador selecionado e conclusão.</Field>
           </FieldGroup>
           <Warn>
-            Os vídeos do Gantt e o modelo do Relatório carregado não vão no arquivo .lean: continuam guardados
-            neste navegador. As planilhas (5W2H, A3, GBO) e o Word continuam com exportação própria.
+            O Exportar/Importar Dados NÃO inclui GBO, Plano de Ação 5W2H e Modelo A3. Esses três módulos têm exportação
+            própria (em Excel), explicada nas seções respectivas.
           </Warn>
         </>
       );
@@ -165,9 +165,8 @@ function renderContent(id: SectionId) {
 
           <SectionTitle>Resumo das Ações</SectionTitle>
           <P>
-            Ligado ao Plano de Ação 5W2H: mostra as mesmas ações. O que você adiciona aqui aparece no 5W2H (para
-            completar responsável, prazo e custo) e o que está no 5W2H aparece aqui e no texto do laudo. O botão
-            "Abrir 5W2H" leva direto à aba.
+            Campo rápido para registrar ações que aparecem no corpo do laudo. É diferente da aba Plano de Ação 5W2H:
+            aqui você só anota o "o que será feito", sem responsável, prazo ou custo.
           </P>
 
           <SectionTitle>Indicadores da Conclusão</SectionTitle>
@@ -201,7 +200,7 @@ function renderContent(id: SectionId) {
         <>
           <P>
             Gráfico de Balanceamento de Operações. Mostra o tempo de cada operação da célula comparado ao takt time,
-            revelando processos restritivos e ociosidade.
+            revelando gargalos e ociosidade.
           </P>
 
           <SectionTitle>Configuração do Takt Time</SectionTitle>
@@ -215,7 +214,7 @@ function renderContent(id: SectionId) {
           <P>
             Cadastre cada operação da célula com nome e tempo de execução (em segundos ou minutos). A lista pode ser
             reordenada por arraste. O gráfico é atualizado automaticamente e mostra quais operações ultrapassam o takt
-            time (processo restritivo).
+            time (gargalo).
           </P>
 
           <SectionTitle>Exportar / Importar</SectionTitle>
@@ -224,7 +223,7 @@ function renderContent(id: SectionId) {
             <Field label="Importar Excel">Carrega uma planilha de operações já preenchida.</Field>
             <Field label="Exportar Gráfico em PDF">Salva a imagem do gráfico de balanceamento.</Field>
           </FieldGroup>
-          <Tip>O GBO não entra no laudo Word automático, mas os dados dele vão no Salvar (.lean).</Tip>
+          <Tip>O GBO não entra no laudo Word automático nem no Exportar Dados (.lean). Guarde o Excel e o PDF separadamente.</Tip>
         </>
       );
 
@@ -236,7 +235,7 @@ function renderContent(id: SectionId) {
             <Field label="Volume T1 / T3">Quantidade total produzida em cada estágio.</Field>
             <Field label="Horas T1 / T3">Horas trabalhadas em cada estágio.</Field>
             <Field label="Operadores T1 / T3">Número de operadores envolvidos em cada estágio.</Field>
-            <Field label="Produto">O que a célula produz, usado nos textos do laudo. Escolha no menu (peças, projetos, pães, litros, metros…) ou em "Outros…" digite o que quiser.</Field>
+            <Field label="Unidade">Nome da peça/produto, usado nos textos do laudo (ex: "peças", "unidades").</Field>
           </FieldGroup>
           <Formula>{"PPH = Volume ÷ (Horas × Operadores)\nGanho % = (PPH_T3 - PPH_T1) ÷ PPH_T1 × 100"}</Formula>
           <Tip>Este indicador é obrigatório: sempre entra no laudo de conclusão, junto com Payback.</Tip>
@@ -387,7 +386,7 @@ function renderContent(id: SectionId) {
       return (
         <>
           <SectionTitle>Recomendado</SectionTitle>
-          <DoDont can>Salvar (.lean) ao final de cada sessão de trabalho, como backup.</DoDont>
+          <DoDont can>Exportar Dados (.lean) ao final de cada sessão de trabalho, como backup.</DoDont>
           <DoDont can>Preencher Resumo antes dos demais módulos, pois ele consolida os resultados.</DoDont>
           <DoDont can>Conferir os Indicadores marcados no Resumo antes de baixar o Word.</DoDont>
           <DoDont can>Preencher a aba Produtividade antes de conferir o Payback (um depende do outro).</DoDont>
@@ -395,7 +394,8 @@ function renderContent(id: SectionId) {
           <SectionTitle>Evitar</SectionTitle>
           <DoDont can={false}>Limpar o cache/histórico do navegador sem antes exportar os dados: tudo é salvo localmente e será perdido.</DoDont>
           <DoDont can={false}>Usar "Limpar Dados" sem certeza: a ação apaga todas as abas e não pode ser desfeita.</DoDont>
-                    <DoDont can={false}>Trocar de computador ou navegador esperando encontrar os dados: eles não sincronizam entre dispositivos.</DoDont>
+          <DoDont can={false}>Esperar que GBO, 5W2H e A3 sejam salvos no arquivo .lean: eles têm exportação própria em Excel.</DoDont>
+          <DoDont can={false}>Trocar de computador ou navegador esperando encontrar os dados: eles não sincronizam entre dispositivos.</DoDont>
 
           <SectionTitle>Privacidade</SectionTitle>
           <Tip>
@@ -430,7 +430,7 @@ export function ManualModule() {
                 onClick={() => setActive(s.id)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl text-left text-[12px] font-bold uppercase tracking-wider transition-all ${
                   isActive
-                    ? "bg-[#1D4ED8] text-white shadow-md"
+                    ? "bg-[#FF6B00] text-white shadow-md"
                     : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/10/60"
                 }`}
               >

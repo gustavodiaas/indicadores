@@ -2,13 +2,11 @@ import { useAppStore, calcProdutividade, calcPayback, calcMovimentacao, calcQual
 import { Sidebar } from "@/components/Sidebar";
 import { navigationModules } from "@/lib/module-navigation";
 import { Topbar } from "@/components/Topbar";
-import { ModuleHeader } from "@/components/ModuleHeader";
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from "docx";
 import { HomeDashboard } from "@/components/HomeDashboard";
 import { useState, useEffect } from "react";
 
 import { ResumoModule } from "@/modules/ResumoModule";
-import { laudoProdutividadePartes, produto } from "@/lib/laudos";
 import { PaybackModule } from "@/modules/PaybackModule";
 import { ProdutividadeModule } from "@/modules/ProdutividadeModule";
 import { MovimentacaoModule } from "@/modules/MovimentacaoModule";
@@ -20,9 +18,6 @@ import { PlanoAcaoModule } from "@/modules/PlanoAcaoModule";
 import { A3Module } from "@/modules/A3Module";
 import { ManualModule } from "@/modules/ManualModule";
 import { GanttModule } from "@/modules/GanttModule";
-import { MfvModule } from "@/modules/MfvModule";
-import { PropostaModule } from "@/modules/PropostaModule";
-import { RelatorioModule } from "@/modules/RelatorioModule";
 import GBOAnalysis from "@/modules/GboModule"; 
 
 type Theme = "light" | "dark" | "system";
@@ -81,7 +76,7 @@ const Index = () => {
       return u;
     };
 
-    const acoesResumo = planoAcao.acoes.filter(a => a.what?.trim());
+    const acoesResumo = planoAcao.acoes.filter(a => a.origin !== "5w2h");
     const acoesStr = acoesResumo.length > 0 ? acoesResumo.map(a => a.what).join(", ") : "-";
 
     const tr = (text: string, bold = false) => new TextRun({ text, bold, font: "Arial", size: 22 }); 
@@ -130,7 +125,7 @@ const Index = () => {
 
     if (selectedIndicadores.includes("produtividade")) {
       conclusaoParagraphs.push(createJustified([
-        tr("• Produtividade: ", true), tr(`No estágio inicial, a produtividade era de ${prod.pphT1.toFixed(6).replace(".", ",")} ${u}/h/op. Após as melhorias, a produtividade subiu para ${prod.pphT3.toFixed(6).replace(".", ",")} ${u}/h/op, representando um ganho direto de ${prod.ganho.toFixed(6).replace(".", ",")}% na produtividade operacional da célula.`)
+        tr("• Produtividade: ", true), tr(`No estágio inicial, a produtividade era de ${prod.pphT1.toFixed(6).replace(".", ",")} ${u}/h/op. Após as melhorias, a produtividade subiu para ${prod.pphT3.toFixed(6).replace(".", ",")} ${u}/h/op, representando um ganho direto de ${prod.ganho.toFixed(6).replace(".", ",")}% na eficiência operacional da célula.`)
       ]));
     }
     if (selectedIndicadores.includes("payback")) {
@@ -159,7 +154,7 @@ const Index = () => {
     }
     if (selectedIndicadores.includes("qualidade")) {
       conclusaoParagraphs.push(createJustified([
-        tr("• Qualidade: ", true), tr(`O índice de assertividade e ${produto(produtividade.unidade).plural} conformes evoluiu de ${qual.indiceT1.toFixed(2).replace(".", ",")}% para ${qual.indiceT3.toFixed(2).replace(".", ",")}%, garantindo maior confiabilidade ao processo e minimizando perdas.`)
+        tr("• Qualidade: ", true), tr(`O índice de assertividade e peças conformes evoluiu de ${qual.indiceT1.toFixed(2).replace(".", ",")}% para ${qual.indiceT3.toFixed(2).replace(".", ",")}%, garantindo maior confiabilidade ao processo e minimizando perdas.`)
       ]));
     }
     if (selectedIndicadores.includes("disponibilidade")) {
@@ -210,29 +205,40 @@ const Index = () => {
             tr(".")
           ]),
           createHeading("2. Laudo de Produtividade"),
-          createJustified(produtividade.laudoEditado != null
-            ? [tr(produtividade.laudoEditado)]
-            : laudoProdutividadePartes(produtividade).map(p => tr(p.text, !!p.bold))),
+          createJustified([
+            tr("No estágio inicial, a produtividade era de "), tr(`${prod.pphT1.toFixed(6).replace(".", ",")} pçs/h/op`, true),
+            tr(", produzindo "), tr(String(produtividade.volumeT1 || 0), true),
+            tr(" peças com "), tr(String(produtividade.operadoresT1 || 0), true),
+            tr(produtividade.operadoresT1 === 1 ? " operador" : " operadores"),
+            tr(" em "), tr(`${produtividade.horasT1 || 0}h`, true),
+            tr(". Após as melhorias, a produtividade subiu para "), tr(`${prod.pphT3.toFixed(6).replace(".", ",")} pçs/h/op`, true),
+            tr(", produzindo "), tr(String(produtividade.volumeT3 || 0), true),
+            tr(" peças com "), tr(String(produtividade.operadoresT3 || 0), true),
+            tr(produtividade.operadoresT3 === 1 ? " operador" : " operadores"),
+            tr(" em "), tr(`${produtividade.horasT3 || 0}h`, true),
+            tr(". Isso representa um ganho direto de "), tr(`${prod.ganho.toFixed(6).replace(".", ",")}%`, true),
+            tr(" na eficiência operacional da célula.")
+          ]),
           createHeading("3. Laudo de Payback"),
           createJustified([
             tr("No estágio inicial, havia "), tr(String(produtividade.operadoresT1 || 0), true),
             tr(produtividade.operadoresT1 === 1 ? " colaborador" : " colaboradores"),
             tr(", com custo total por mês de "), tr(`R$ ${pb.salI.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, true),
-            tr(". Produziam-se "), tr(`${pb.prodMensalI.toLocaleString("pt-BR")} ${produto(produtividade.unidade).plural}/mês`, true),
+            tr(". Produziam-se "), tr(`${pb.prodMensalI.toLocaleString("pt-BR")} ${produtividade.unidade || "peças"}/mês`, true),
             tr(", a custo de mão de obra de "), tr(`R$ ${pb.custoI.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, true),
             tr(". Após intervenção, permaneceram "), tr(String(produtividade.operadoresT3 || 0), true),
             tr(produtividade.operadoresT3 === 1 ? " colaborador" : " colaboradores"),
             tr(", com custo total por mês de "), tr(`R$ ${pb.salF.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, true),
-            tr(". Passaram a produzir "), tr(`${pb.prodMensalF.toLocaleString("pt-BR")} ${produto(produtividade.unidade).plural}/mês`, true),
+            tr(". Passaram a produzir "), tr(`${pb.prodMensalF.toLocaleString("pt-BR")} ${produtividade.unidade || "peças"}/mês`, true),
             tr(", a custo de mão de obra de "), tr(`R$ ${pb.custoF.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, true),
             tr(". Portanto, um payback de "), tr(`${pb.paybackMeses > 0 ? pb.paybackMeses.toFixed(2).replace(".", ",") : "0,00"} ${pb.paybackMeses === 1 ? "mês" : "meses"}`, true),
             tr(".")
           ]),
           createHeading("4. Laudo de Qualidade"),
           createJustified([
-            tr(`No estágio inicial, de uma produção total de ${qualidade.quantidadeT1} ${produto(produtividade.unidade).plural}, identificou-se ${qualidade.perdasT1} `),
-            tr(qualidade.perdasT1 === 1 ? `${produto(produtividade.unidade).singular} não conforme ` : `${produto(produtividade.unidade).plural} não conformes `, true),
-            tr(`(assertividade de ${qual.indiceT1.toFixed(2).replace(".", ",")}%). Após as melhorias, para um lote de ${qualidade.quantidadeT3} ${produto(produtividade.unidade).plural}, as perdas caíram para ${qualidade.perdasT3}, evoluindo o índice de assertividade para `),
+            tr(`No estágio inicial, de um total de ${qualidade.quantidadeT1} peças, identificou-se ${qualidade.perdasT1} `),
+            tr(qualidade.perdasT1 === 1 ? "peça não conforme " : "peças não conformes ", true),
+            tr(`(assertividade de ${qual.indiceT1.toFixed(2).replace(".", ",")}%). Após as melhorias, para um lote de ${qualidade.quantidadeT3} peças, as perdas caíram para ${qualidade.perdasT3}, evoluindo o índice de assertividade para `),
             tr(`${qual.indiceT3.toFixed(2).replace(".", ",")}%`, true),
             tr(", garantindo maior confiabilidade ao processo e minimizando perdas.")
           ]),
@@ -306,28 +312,22 @@ const Index = () => {
 
   const renderPanelModules = () => {
     switch (activeModule) {
-      case "resumo": return <ResumoModule data={state.resumo} state={state} onChange={d => updateModule("resumo", d)} onUpdatePlanoAcao={acoes => updateModule("planoAcao", { acoes })} onOpenPlanoAcao={() => setActiveModule("planoAcao")} onClearData={clearData} />;
+      case "resumo": return <ResumoModule data={state.resumo} state={state} onChange={d => updateModule("resumo", d)} onUpdatePlanoAcao={acoes => updateModule("planoAcao", { acoes })} onClearData={clearData} />;
       case "payback": return <PaybackModule data={state.payback} prodData={state.produtividade} resumoData={state.resumo} onChange={d => updateModule("payback", d)} />;
       case "produtividade": return <ProdutividadeModule data={state.produtividade} onChange={d => updateModule("produtividade", d)} />;
       case "movimentacao": return <MovimentacaoModule data={state.movimentacao} onChange={d => updateModule("movimentacao", d)} />;
-      case "qualidade": return <QualidadeModule data={state.qualidade} unidade={state.produtividade.unidade} onChange={d => updateModule("qualidade", d)} />;
+      case "qualidade": return <QualidadeModule data={state.qualidade} onChange={d => updateModule("qualidade", d)} />;
       case "disponibilidade": return <DisponibilidadeModule data={state.disponibilidade} onChange={d => updateModule("disponibilidade", d)} />;
       case "leadtime": return <LeadTimeModule data={state.leadtime} onChange={d => updateModule("leadtime", d)} />;
       case "area": return <AreaModule data={state.area} onChange={d => updateModule("area", d)} />;
-      case "planoAcao": return <PlanoAcaoModule data={state.planoAcao} onChange={d => updateModule("planoAcao", d)} defaults={{
-        empresa: state.resumo.nomeEmpresa || state.proposta?.razaoSocial || "",
-        responsavelEmpresa: state.proposta?.responsavelLegal || state.proposta?.acompanhamentoNome || "",
-        consultor: state.relatorio?.consultores?.[0] || "",
-      }} />;
+      case "planoAcao": return <PlanoAcaoModule data={state.planoAcao} onChange={d => updateModule("planoAcao", d)} />;
       case "a3": return <A3Module data={state.a3} onChange={d => updateModule("a3", d)} />;
-      case "proposta": return <PropostaModule data={state.proposta} state={state} onChange={d => updateModule("proposta", d)} onApply={patches => (Object.keys(patches) as (keyof typeof patches)[]).forEach(k => updateModule(k, patches[k] as any))} />;
-      case "relatorio": return <RelatorioModule state={state} onChange={d => updateModule("relatorio", d)} onChangeResumo={d => updateModule("resumo", d)} />;
       case "manual": return <ManualModule />;
       default: return null;
     }
   };
 
-  const renderHome = () => <HomeDashboard onSelect={setActiveModule} theme={theme} onThemeChange={setTheme} state={state} />;
+  const renderHome = () => <HomeDashboard onSelect={setActiveModule} theme={theme} onThemeChange={setTheme} />;
 
   const currentModule = navigationModules.find(module => module.key === activeModule);
   return (
@@ -346,7 +346,7 @@ const Index = () => {
       ` }} />
       <Sidebar active={activeModule} onSelect={setActiveModule} />
       <main className="flex-1 min-w-0 flex flex-col h-screen overflow-y-auto pl-[72px]">
-        {!["home", "gantt", "mfv"].includes(activeModule) && (
+        {!["home", "gbo", "planoAcao", "a3", "manual", "gantt"].includes(activeModule) && (
           <div className="print:hidden relative z-30 animate-in slide-in-from-top-2 duration-300 px-5 pt-5">
             <Topbar onExportWord={handleExportWord} state={state} loadState={loadState} />
           </div>
@@ -361,19 +361,22 @@ const Index = () => {
     }`}
 >
           {activeModule === "home" && renderHome()}
-          {activeModule !== "home" && activeModule !== "gbo" && activeModule !== "gantt" && activeModule !== "mfv" && (
+          {activeModule !== "home" && activeModule !== "gbo" && activeModule !== "gantt" && (
             <div key={activeModule} className="module-shell animate-in fade-in slide-in-from-bottom-2 duration-500 w-full min-h-full">
-              {/* 5W2H e A3 mostram o mesmo cabeçalho por conta própria, com os botões de planilha. */}
-              {currentModule && !["planoAcao", "a3"].includes(activeModule) && <ModuleHeader moduleKey={activeModule} />}
+              {currentModule && !["planoAcao", "a3", "manual"].includes(activeModule) && (
+                <header className="mb-8 border-b border-border/60 pb-5">
+                  <h1 className="text-2xl font-semibold tracking-tight">{currentModule.title}</h1>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{currentModule.description}</p>
+                </header>
+              )}
               {renderPanelModules()}
             </div>
           )}
           <div className={activeModule === "gbo" ? "module-shell animate-in fade-in slide-in-from-bottom-2 duration-500 block w-full min-h-full" : "hidden"}>
-            <GBOAnalysis active={activeModule === "gbo"} />
+            <GBOAnalysis />
           </div>
         </div>
         <GanttModule active={activeModule === "gantt"} />
-        <MfvModule active={activeModule === "mfv"} />
       </main>
     </div>
   );

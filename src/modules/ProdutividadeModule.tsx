@@ -1,14 +1,9 @@
-import { useState } from "react";
-import { blankZero } from "@/lib/number-input";
 import { type ProdutividadeData, calcProdutividade } from "@/store/useAppStore";
 import { KpiCard } from "@/components/KpiCard";
 import { ComparisonChart } from "@/components/ComparisonChart";
 import { EditableLaudoCard } from "@/components/EditableLaudoCard";
-import { UNIDADES_PRODUTO, buildLaudoProdutividade } from "@/lib/laudos";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-
-const OUTROS = "__outros__";
 
 interface Props {
   data: ProdutividadeData;
@@ -20,10 +15,8 @@ export function ProdutividadeModule({ data, onChange }: Props) {
   const chartData = [{ name: `Produtividade`, T1: Number(r.pphT1.toFixed(6)), T3: Number(r.pphT3.toFixed(6)) }];
 
   const u = data.unidade || "peças";
-  // Menu com os produtos mais usados; "Outros" abre um campo para digitar qualquer outro.
-  const unidadeAtual = data.unidade?.trim() || "peças";
-  const [outros, setOutros] = useState(!UNIDADES_PRODUTO.includes(unidadeAtual));
-  const campoProduto = "h-10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white rounded-xl border border-transparent dark:border-white/10 text-sm font-medium outline-none focus:ring-2 focus:ring-[#1D4ED8] transition-all px-3";
+  const opTxt1 = data.operadoresT1 === 1 ? "operador" : "operadores";
+  const opTxt3 = data.operadoresT3 === 1 ? "operador" : "operadores";
 
   const parseDecimal = (val: string) => {
     if (!val) return 0;
@@ -32,7 +25,7 @@ export function ProdutividadeModule({ data, onChange }: Props) {
     return isNaN(parsed) ? 0 : parsed;
   };
 
-  const laudo = buildLaudoProdutividade(data);
+  const laudo = `No estágio inicial, a produtividade era de ${r.pphT1.toFixed(6).replace(".", ",")} ${u}/h/op, produzindo ${data.volumeT1 || 0} ${u} com ${data.operadoresT1 || 0} ${opTxt1} em ${data.horasT1 || 0}h. Após as melhorias, a produtividade subiu para ${r.pphT3.toFixed(6).replace(".", ",")} ${u}/h/op, produzindo ${data.volumeT3 || 0} ${u} com ${data.operadoresT3 || 0} ${opTxt3} em ${data.horasT3 || 0}h. Isso representa um ganho direto de ${r.ganho.toFixed(6).replace(".", ",")}% na eficiência operacional da célula.`;
 
   return (
     <div className="analysis-layout">
@@ -43,39 +36,20 @@ export function ProdutividadeModule({ data, onChange }: Props) {
             <span className="text-sm font-semibold tracking-wide text-slate-900 dark:text-slate-100">Medidor de Produtividade</span>
               <Tooltip delayDuration={180}>
                 <TooltipTrigger asChild>
-                  <button type="button" aria-label="Informações sobre o cálculo" className="shrink-0 text-slate-400 dark:text-slate-500 cursor-help hover:text-[#1E3A8A] dark:hover:text-[#93C5FD]">
+                  <button type="button" aria-label="Informações sobre o cálculo" className="shrink-0 text-slate-400 dark:text-slate-500 cursor-help hover:text-[#7C3AED] dark:hover:text-[#C084FC]">
                     <Info className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>Calculado com 21 dias úteis</TooltipContent>
               </Tooltip>
           </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="produto-medido" className="text-xs font-medium text-slate-500 dark:text-slate-400">Produto</label>
-            <select
-              id="produto-medido"
-              className={`${campoProduto} w-36`}
-              value={outros ? OUTROS : unidadeAtual}
-              onChange={e => {
-                if (e.target.value === OUTROS) { setOutros(true); onChange({ unidade: "" }); }
-                else { setOutros(false); onChange({ unidade: e.target.value }); }
-              }}
-            >
-              {UNIDADES_PRODUTO.map(p => <option key={p} value={p}>{p}</option>)}
-              <option value={OUTROS}>Outros…</option>
-            </select>
-            {outros && (
-              <input
-                type="text"
-                aria-label="Outro produto"
-                autoFocus={!data.unidade}
-                className={`${campoProduto} w-36`}
-                value={data.unidade}
-                onChange={e => onChange({ unidade: e.target.value })}
-                placeholder="Digite o produto"
-              />
-            )}
-          </div>
+          <input
+            type="text"
+            className="h-10 w-40 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white rounded-xl border border-transparent dark:border-white/10 text-sm font-medium outline-none focus:ring-2 focus:ring-[#FF6B00] transition-all px-4"
+            value={data.unidade}
+            onChange={e => onChange({ unidade: e.target.value })}
+            placeholder="Ex: peças, kg..."
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -85,20 +59,20 @@ export function ProdutividadeModule({ data, onChange }: Props) {
             </h3>
             <div>
               <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-widest pl-1">Volume ({u})</label>
-              <input type="text" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] transition-all"
-                defaultValue={blankZero(data.volumeT1)}
+              <input type="text" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#FF6B00] transition-all"
+                defaultValue={data.volumeT1?.toString().replace(".", ",")}
                 onBlur={e => onChange({ volumeT1: parseDecimal(e.target.value) })} />
             </div>
             <div>
               <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-widest pl-1">Horas</label>
-              <input type="text" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] transition-all"
-                defaultValue={blankZero(data.horasT1)}
+              <input type="text" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#FF6B00] transition-all"
+                defaultValue={data.horasT1?.toString().replace(".", ",")}
                 onBlur={e => onChange({ horasT1: parseDecimal(e.target.value) })} />
             </div>
             <div>
               <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-widest pl-1">Operadores</label>
-              <input type="number" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] transition-all"
-                value={data.operadoresT1 || ""} onChange={e => onChange({ operadoresT1: Number(e.target.value) })} />
+              <input type="number" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#FF6B00] transition-all"
+                value={data.operadoresT1 ?? ""} onChange={e => onChange({ operadoresT1: Number(e.target.value) })} />
             </div>
           </div>
 
@@ -108,20 +82,20 @@ export function ProdutividadeModule({ data, onChange }: Props) {
             </h3>
             <div>
               <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-widest pl-1">Volume ({u})</label>
-              <input type="text" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] transition-all"
-                defaultValue={blankZero(data.volumeT3)}
+              <input type="text" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#FF6B00] transition-all"
+                defaultValue={data.volumeT3?.toString().replace(".", ",")}
                 onBlur={e => onChange({ volumeT3: parseDecimal(e.target.value) })} />
             </div>
             <div>
               <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-widest pl-1">Horas</label>
-              <input type="text" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] transition-all"
-                defaultValue={blankZero(data.horasT3)}
+              <input type="text" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#FF6B00] transition-all"
+                defaultValue={data.horasT3?.toString().replace(".", ",")}
                 onBlur={e => onChange({ horasT3: parseDecimal(e.target.value) })} />
             </div>
             <div>
               <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-widest pl-1">Operadores</label>
-              <input type="number" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] transition-all"
-                value={data.operadoresT3 || ""} onChange={e => onChange({ operadoresT3: Number(e.target.value) })} />
+              <input type="number" className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#2C2C2E] text-slate-800 dark:text-white text-sm outline-none focus:ring-2 focus:ring-[#FF6B00] transition-all"
+                value={data.operadoresT3 ?? ""} onChange={e => onChange({ operadoresT3: Number(e.target.value) })} />
             </div>
           </div>
         </div>
@@ -130,7 +104,7 @@ export function ProdutividadeModule({ data, onChange }: Props) {
       <div className="analysis-results">
         <KpiCard label="Ganho de Produtividade" value={r.ganho.toFixed(6).replace(".", ",")} suffix="%" trend={r.ganho} />
 
-        <EditableLaudoCard title="Laudo Operacional" laudo={laudo} override={data.laudoEditado ?? null} onOverrideChange={v => onChange({ laudoEditado: v })} />
+        <EditableLaudoCard title="Laudo Operacional" laudo={laudo} />
 
         <div className="analysis-chart">
           <ComparisonChart data={chartData} title={`Evolução (${u}/h/op)`} />
