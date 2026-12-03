@@ -1,4 +1,5 @@
 import { EMBEDDED_PAGES } from "@/lib/embedded-pages";
+import { instalarCorretor } from "@/lib/corretor/corretor-dom";
 
 interface GanttModuleProps {
   active: boolean;
@@ -13,6 +14,7 @@ export function GanttModule({ active }: GanttModuleProps) {
         className="w-full h-full border-0 bg-transparent rounded-[20px] shadow-[0_18px_50px_rgba(15,23,42,0.06)] dark:shadow-[0_22px_56px_rgba(0,0,0,0.24)]"
         title="Trabalho Padronizado - Gantt"
         allow="fullscreen"
+        onLoad={(e) => { try { instalarCorretor(e.currentTarget.contentDocument); } catch { /* outra origem */ } }}
       />
     </div>
   );

@@ -1,5 +1,6 @@
-import { FileText, BarChart3, ShieldAlert, Upload, Download } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { FileText, BarChart3, ShieldAlert, Upload, Download, SpellCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { corretorAtivo, definirCorretorAtivo } from "@/lib/corretor/corretor-dom";
 import { AppState } from "@/store/useAppStore";
 import { toast } from "sonner";
 import { buildProjectFile, parseOpenedFile, projectFileName, saveWithPicker, writeProjectParts } from "@/lib/project-file";
@@ -14,6 +15,14 @@ interface Props {
 
 export function Topbar({ onExportWord, state, loadState }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [corretor, setCorretor] = useState(corretorAtivo);
+
+  const alternarCorretor = () => {
+    const novo = !corretor;
+    definirCorretorAtivo(novo);
+    setCorretor(novo);
+    toast.success(novo ? "Corretor ortográfico ligado." : "Corretor ortográfico desligado.");
+  };
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -137,6 +146,20 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
               </div>
             </div>
           </div>
+
+          <button
+            onClick={alternarCorretor}
+            aria-pressed={corretor}
+            title={corretor
+              ? "Corretor ortográfico ligado: palavras erradas ficam sublinhadas; clique nelas para ver sugestões. Clique aqui para desligar."
+              : "Corretor ortográfico desligado. Clique para ligar."}
+            className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-[10px] transition-colors ${corretor
+              ? "text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-black/[0.04] dark:hover:bg-white/10"
+              : "text-slate-400 dark:text-slate-500 line-through hover:bg-black/[0.04] dark:hover:bg-white/10"}`}
+          >
+            <SpellCheck className="w-4 h-4" />
+            Corretor
+          </button>
 
           <div className="hidden lg:block h-6 w-px bg-black/[0.06] dark:bg-white/10 mx-1" />
 
