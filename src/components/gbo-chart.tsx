@@ -188,7 +188,7 @@ export function GBOChart({ operations, timeUnit, taktTime, taktTimeUnit, demandU
               {chartData.map((entry, index) => (
                 <Cell
                   key={`cell-${index}`}
-                  fill={entry.exceedsTakt ? "#EF4444" : "#1D4ED8"}
+                  fill={entry.isBottleneck ? "#EF4444" : "#1D4ED8"}
                   className="transition-all duration-300 hover:opacity-80"
                 />
               ))}
@@ -204,7 +204,7 @@ export function GBOChart({ operations, timeUnit, taktTime, taktTimeUnit, demandU
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-sm bg-[#EF4444]"></div>
-          <span>Excede Takt Time</span>
+          <span>Processo Restritivo / Excede Takt</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-4 h-0.5 bg-[#94A3B8] border-dashed"></div>

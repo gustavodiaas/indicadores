@@ -115,7 +115,7 @@ export function CalculationsDashboard({
           <CardContent className="relative z-10 w-full overflow-hidden">
             <Tooltip delayDuration={180}>
               <TooltipTrigger asChild>
-                <div className="text-xl md:text-2xl font-bold text-rose-600 dark:text-rose-400 drop-shadow-sm truncate max-w-full" tabIndex={0}>
+                <div className="text-base md:text-lg font-bold leading-tight text-rose-600 dark:text-rose-400 drop-shadow-sm line-clamp-2 break-words max-w-full" tabIndex={0}>
                   {bottleneck?.name || "-"}
                 </div>
               </TooltipTrigger>
