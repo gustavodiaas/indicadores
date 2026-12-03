@@ -134,13 +134,13 @@ function renderContent(id: SectionId) {
             Ela tem três funções:
           </P>
           <FieldGroup>
-            <Field label="Salvar">Baixa um arquivo .lean (formato JSON) com os dados de Proposta, Resumo, Produtividade, Payback, Movimentação, Qualidade, Disponibilidade, Lead Time e Área. Serve como backup do projeto.</Field>
-            <Field label="Abrir">Carrega um arquivo .lean salvo anteriormente e preenche essas mesmas abas automaticamente.</Field>
+            <Field label="Salvar">Gera um único arquivo .lean com o projeto inteiro: Proposta, Resumo, indicadores, 5W2H, A3, GBO, Relatório, MFV e Gantt. No Chrome e no Edge abre a janela para escolher a pasta e o nome; nos outros navegadores vai para a pasta de downloads.</Field>
+            <Field label="Abrir">Carrega um projeto .lean e substitui os dados de todas as abas. Também abre os arquivos antigos: o .lean anterior (só as abas da Central), o projeto do MFV e o backup do Gantt.</Field>
             <Field label="Baixar Word">Gera o laudo técnico completo em .docx, já formatado, com introdução, plano de ação, resultados de cada indicador selecionado e conclusão.</Field>
           </FieldGroup>
           <Warn>
-            O Salvar/Abrir NÃO inclui GBO, Plano de Ação 5W2H e Modelo A3. Esses três módulos têm exportação
-            própria (em Excel), explicada nas seções respectivas.
+            Os vídeos do Gantt e o modelo do Relatório carregado não vão no arquivo .lean: continuam guardados
+            neste navegador. As planilhas (5W2H, A3, GBO) e o Word continuam com exportação própria.
           </Warn>
         </>
       );
@@ -224,7 +224,7 @@ function renderContent(id: SectionId) {
             <Field label="Importar Excel">Carrega uma planilha de operações já preenchida.</Field>
             <Field label="Exportar Gráfico em PDF">Salva a imagem do gráfico de balanceamento.</Field>
           </FieldGroup>
-          <Tip>O GBO não entra no laudo Word automático nem no Salvar (.lean). Guarde o Excel e o PDF separadamente.</Tip>
+          <Tip>O GBO não entra no laudo Word automático, mas os dados dele vão no Salvar (.lean).</Tip>
         </>
       );
 
@@ -395,8 +395,7 @@ function renderContent(id: SectionId) {
           <SectionTitle>Evitar</SectionTitle>
           <DoDont can={false}>Limpar o cache/histórico do navegador sem antes exportar os dados: tudo é salvo localmente e será perdido.</DoDont>
           <DoDont can={false}>Usar "Limpar Dados" sem certeza: a ação apaga todas as abas e não pode ser desfeita.</DoDont>
-          <DoDont can={false}>Esperar que GBO, 5W2H e A3 sejam salvos no arquivo .lean: eles têm exportação própria em Excel.</DoDont>
-          <DoDont can={false}>Trocar de computador ou navegador esperando encontrar os dados: eles não sincronizam entre dispositivos.</DoDont>
+                    <DoDont can={false}>Trocar de computador ou navegador esperando encontrar os dados: eles não sincronizam entre dispositivos.</DoDont>
 
           <SectionTitle>Privacidade</SectionTitle>
           <Tip>

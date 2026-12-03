@@ -1,7 +1,10 @@
 import { FileText, BarChart3, ShieldAlert, Upload, Download } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { AppState } from "@/store/useAppStore";
 import { toast } from "sonner";
+import { buildProjectFile, parseOpenedFile, projectFileName, saveWithPicker, writeProjectParts } from "@/lib/project-file";
+
+const OPENED_FLAG = "projeto-aberto-msg";
 
 interface Props {
   onExportWord: () => void;
@@ -16,34 +19,29 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
     fileInputRef.current?.click();
   };
 
-  const handleExportLean = () => {
+  // Depois de abrir um projeto a página recarrega; o aviso aparece na volta.
+  useEffect(() => {
     try {
-      const exportData = {
-        resumo: state.resumo,
-        produtividade: state.produtividade,
-        payback: state.payback,
-        area: state.area,
-        movimentacao: state.movimentacao,
-        disponibilidade: state.disponibilidade,
-        qualidade: state.qualidade,
-        leadtime: state.leadtime,
-        proposta: state.proposta,
-        relatorio: state.relatorio,
-      };
+      const msg = sessionStorage.getItem(OPENED_FLAG);
+      if (msg) { sessionStorage.removeItem(OPENED_FLAG); toast.success(msg); }
+    } catch { /* ignora */ }
+  }, []);
 
-      const json = JSON.stringify(exportData, null, 2);
-      const blob = new Blob([json], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      const nomeEmpresa = state.resumo?.nomeEmpresa?.trim().replace(/\s+/g, "_") || "Projeto";
-      link.href = url;
-      link.download = `${nomeEmpresa}.lean`;
-      link.click();
-      URL.revokeObjectURL(url);
-      toast.success("Projeto exportado com sucesso!");
+  /** Salva um único arquivo com todas as abas, perguntando em que pasta salvar. */
+  const handleExportLean = async () => {
+    try {
+      const contents = JSON.stringify(buildProjectFile(state), null, 2);
+      const result = await saveWithPicker(contents, projectFileName(state.resumo?.nomeEmpresa));
+      if (result === "salvo") toast.success("Projeto salvo com todas as abas.");
+      if (result === "baixado") toast.success("Projeto salvo na pasta de downloads (este navegador não permite escolher a pasta).");
     } catch (error: any) {
-      toast.error(`Erro ao exportar: ${error?.message || "Falha desconhecida"}`);
+      toast.error(`Erro ao salvar: ${error?.message || "Falha desconhecida"}`);
     }
+  };
+
+  const reloadWith = (msg: string) => {
+    try { sessionStorage.setItem(OPENED_FLAG, msg); } catch { /* ignora */ }
+    location.reload();
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -51,9 +49,29 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
     if (!file) return;
 
     try {
-      const text = await file.text();
-      const parsedData = JSON.parse(text);
+      const opened = parseOpenedFile(await file.text());
 
+      if (opened.kind === "projeto") {
+        if (!window.confirm("Abrir este projeto substitui os dados atuais de todas as abas (Central, MFV e Gantt). Continuar?")) return;
+        writeProjectParts(opened.parts);
+        reloadWith("Projeto aberto com todas as abas.");
+        return;
+      }
+      if (opened.kind === "mfv") {
+        if (!window.confirm("Este arquivo é só do MFV. Substituir o mapa atual do MFV?")) return;
+        writeProjectParts({ mfv: opened.mfv });
+        reloadWith("Mapa do MFV aberto.");
+        return;
+      }
+      if (opened.kind === "gantt") {
+        if (!window.confirm("Este arquivo é só do Gantt. Substituir o estudo atual do Gantt?")) return;
+        writeProjectParts({ gantt: opened.gantt });
+        reloadWith("Estudo do Gantt aberto.");
+        return;
+      }
+
+      // Arquivo .lean antigo: só as abas da Central, mescladas com o que já existe.
+      const parsedData: any = opened.app;
       const newState = {
         ...state,
         resumo: { ...state.resumo, ...(parsedData?.resumo || {}) },
@@ -132,7 +150,7 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
 
           <button
             onClick={handleExportLean}
-            title="Salvar uma cópia do projeto em arquivo .lean"
+            title="Salvar o projeto inteiro (todas as abas, MFV e Gantt) num arquivo .lean, escolhendo a pasta"
             className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium bg-black/[0.04] dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-black/[0.07] dark:hover:bg-white/[0.13] rounded-[10px] transition-colors active:scale-[0.98]"
           >
             <Download className="h-4 w-4" />
@@ -141,7 +159,7 @@ export function Topbar({ onExportWord, state, loadState }: Props) {
 
           <button 
             onClick={handleImportClick}
-            title="Abrir um projeto salvo em arquivo .lean"
+            title="Abrir um projeto .lean (ou um arquivo antigo do MFV ou do Gantt)"
             className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium bg-black/[0.04] dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-black/[0.07] dark:hover:bg-white/[0.13] rounded-[10px] transition-colors active:scale-[0.98]"
           >
             <Upload className="h-4 w-4" /> 
