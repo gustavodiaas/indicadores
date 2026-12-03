@@ -120,7 +120,7 @@ describe("Relatório de atendimento", () => {
 
     expect(rel.getCell("B5").value).toBe(buildDescricao(state().resumo).tela);
     expect(String(rel.getCell("B5").value)).toContain("corte, dobra e solda");
-    expect(wb.getWorksheet("CONCLUSÃO")!.getCell("B4").value).toBe(buildConclusao(state()).textoTela);
+    expect(wb.getWorksheet("CONCLUSÃO")!.getCell("B4").value).toBe(buildConclusao(state()).textoTela.replace(/\n\n+/g, "\n"));
 
     // Limpeza: dados antigos saem, instruções e fórmulas ficam.
     expect(dg.getCell("D9").value).toBeNull();
@@ -155,6 +155,17 @@ describe("Relatório de atendimento", () => {
     expect(t.find(x => x.id === "conclusao")).toMatchObject({ value: "Conclusão escrita à mão." });
     expect(t.find(x => x.id === "laudoProd")).toMatchObject({ value: "Laudo operacional à mão." });
     expect(t.find(x => x.id === "laudoPay")).toMatchObject({ value: "Laudo de payback à mão." });
+  });
+
+  it("writes the conclusion as running text, without blank lines", () => {
+    const s = state();
+    s.resumo = { ...s.resumo, nomeEmpresa: "Empresa X", conclusaoEditada: undefined as any };
+    const gerada = buildRelatorioTargets(s).find(x => x.id === "conclusao") as any;
+    expect(gerada.value).toContain("Empresa X");
+    expect(gerada.value).not.toMatch(/\n\s*\n/);
+    expect(gerada.value).toContain("\nO resultado geral do projeto");
+    s.resumo = { ...s.resumo, conclusaoEditada: "Primeira parte.\r\n\r\n  \nSegunda parte.\n\nTerceira." };
+    expect(buildRelatorioTargets(s).find(x => x.id === "conclusao")).toMatchObject({ value: "Primeira parte.\nSegunda parte.\nTerceira." });
   });
 
   it("sends laudos as soon as the tab has data and lists what is missing", () => {

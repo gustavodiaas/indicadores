@@ -204,7 +204,9 @@ export function buildRelatorioTargets(s: AppState): RelatorioTarget[] {
   // Textos do Resumo (o editado na tela, se houver).
   const resumoPreenchido = Boolean(r.nomeEmpresa?.trim() || r.processos?.trim());
   const descricao = r.descricaoEditada ?? (resumoPreenchido ? buildDescricao(r).tela : "");
-  const conclusao = r.conclusaoEditada ?? (resumoPreenchido ? buildConclusao(s).textoTela : "");
+  // Na planilha a conclusão é texto corrido: cada parte numa linha, sem linhas em branco entre elas.
+  const conclusao = (r.conclusaoEditada ?? (resumoPreenchido ? buildConclusao(s).textoTela : ""))
+    .replace(/\r\n?/g, "\n").replace(/\n[ \t]*(?:\n[ \t]*)+/g, "\n").trim();
   if (descricao.trim()) targets.push({ kind: "block", id: "descricao", sheet: REL, label: "Descrição do processo produtivo", value: descricao, campo: "3.1 Descrição do processo produtivo", origem: "Resumo (Descrição do Processo)" });
   if (conclusao.trim()) targets.push({ kind: "block", id: "conclusao", sheet: "CONCLUSÃO", label: "5 - Conclusão", value: conclusao, campo: "5 Conclusão", origem: "Resumo (Conclusão do Projeto)" });
 
