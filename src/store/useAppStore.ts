@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useSyncExternalStore } from "react";
 import { emptyProposta, type PropostaData } from "@/lib/proposta-parser";
 
 export type ModuleKey = "home" | "resumo" | "produtividade" | "payback" | "movimentacao" | "qualidade" | "disponibilidade" | "leadtime" | "area" | "gbo" | "planoAcao" | "a3" | "gantt" | "mfv" | "proposta" | "relatorio" | "manual";
@@ -165,44 +165,66 @@ const safeDiv = (num: number, den: number) => {
   return (d > 0 && !isNaN(n) && !isNaN(d)) ? n / d : 0;
 };
 
+// Um único estado para o app inteiro. Antes cada componente que chamava useAppStore() tinha a própria
+// cópia e gravava a cópia inteira no navegador: o GBO, ao salvar, apagava o que fora digitado nas outras abas.
+const STATE_KEY = "consultoria-lean-state";
+
+function readSaved(): AppState {
+  try {
+    const saved = localStorage.getItem(STATE_KEY);
+    return saved ? loadMerged(JSON.parse(saved)) : defaultState;
+  } catch {
+    return defaultState;
+  }
+}
+
+let shared: AppState | null = null;
+const listeners = new Set<() => void>();
+const getShared = () => (shared ??= readSaved());
+const notify = () => listeners.forEach(l => l());
+
+function setShared(next: AppState | ((prev: AppState) => AppState), persist = true) {
+  shared = typeof next === "function" ? next(getShared()) : next;
+  if (persist) {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(shared)); } catch { /* armazenamento cheio ou bloqueado */ }
+  }
+  notify();
+}
+
+/** Recarrega do navegador o que outra parte (ou outra aba) gravou, sem regravar. */
+const reloadShared = () => setShared(readSaved(), false);
+
+if (typeof window !== "undefined") {
+  window.addEventListener("app-data-sync", reloadShared);
+  // Outra aba do navegador gravou: esta passa a mostrar o mesmo e não sobrescreve com dados antigos.
+  window.addEventListener("storage", e => { if (e.key === STATE_KEY && e.newValue) reloadShared(); });
+}
+
+/** Só para testes: volta a ler do navegador na próxima chamada. */
+export const resetSharedStateForTests = () => { shared = null; };
+
 export function useAppStore() {
-  const [state, setState] = useState<AppState>(() => {
-    try {
-      const saved = localStorage.getItem("consultoria-lean-state");
-      if (!saved) return defaultState;
-      const parsed = JSON.parse(saved);
-      return loadMerged(parsed);
-    } catch {
-      return defaultState;
-    }
-  });
-  
-  const [activeModule, setActiveModule] = useState<ModuleKey>(() => {
+  const state = useSyncExternalStore(
+    useCallback((cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, []),
+    getShared,
+  );
+
+  const [activeModule, setActiveModuleState] = useState<ModuleKey>(() => {
     try { return (localStorage.getItem("consultoria-lean-module") as ModuleKey) || "home"; } catch { return "home"; }
   });
-
-  useEffect(() => { localStorage.setItem("consultoria-lean-state", JSON.stringify(state)); }, [state]);
-  useEffect(() => { localStorage.setItem("consultoria-lean-module", activeModule); }, [activeModule]);
-
-  useEffect(() => {
-    const handleSync = () => {
-      try {
-        const saved = localStorage.getItem("consultoria-lean-state");
-        if (saved) setState(loadMerged(JSON.parse(saved)));
-      } catch {}
-    };
-    window.addEventListener("app-data-sync", handleSync);
-    return () => window.removeEventListener("app-data-sync", handleSync);
+  const setActiveModule = useCallback((m: ModuleKey) => {
+    setActiveModuleState(m);
+    try { localStorage.setItem("consultoria-lean-module", m); } catch { /* ignora */ }
   }, []);
 
   const updateModule = useCallback(<K extends keyof AppState>(key: K, data: Partial<AppState[K]>) => {
-    setState(prev => ({ ...prev, [key]: { ...prev[key], ...data } as any }));
+    setShared(prev => ({ ...prev, [key]: { ...prev[key], ...data } as any }));
   }, []);
 
-  const loadState = useCallback((data: AppState) => { setState(loadMerged(data)); }, []);
-  const clearData = useCallback(() => { 
-    localStorage.removeItem("consultoria-lean-state"); 
-    window.location.reload(); 
+  const loadState = useCallback((data: AppState) => { setShared(loadMerged(data)); }, []);
+  const clearData = useCallback(() => {
+    localStorage.removeItem(STATE_KEY);
+    window.location.reload();
   }, []);
 
   return { state, activeModule, setActiveModule, updateModule, loadState, clearData };
