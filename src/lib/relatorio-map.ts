@@ -105,12 +105,12 @@ function indicadoresExtras(s: AppState): Indicador[] {
   const q = s.qualidade;
   if (q.quantidadeT1 > 0 && q.quantidadeT3 > 0) {
     const r = calcQualidade(q);
-    out.push({ nome: `Índice de ${produto(s.produtividade?.unidade).plural} conformes`, inicial: r.indiceT1, final: r.indiceT3, unidade: "%", origem: "Qualidade", laudo: buildLaudoQualidade(q, s.produtividade?.unidade) });
+    out.push({ nome: `Índice de ${produto(s.produtividade?.unidade).plural} conformes`, inicial: r.indiceT1, final: r.indiceT3, unidade: "porcentagem", origem: "Qualidade", laudo: buildLaudoQualidade(q, s.produtividade?.unidade) });
   }
   const d = s.disponibilidade;
   if ([d.paradasPlanT1, d.paradasNaoPlanT1, d.paradasPlanT3, d.paradasNaoPlanT3].some(v => v > 0)) {
     const r = calcDisponibilidade(d);
-    out.push({ nome: "Disponibilidade", inicial: r.indT1, final: r.indT3, unidade: "%", origem: "Disponibilidade", laudo: buildLaudoDisponibilidade(d) });
+    out.push({ nome: "Disponibilidade", inicial: r.indT1, final: r.indT3, unidade: "porcentagem", origem: "Disponibilidade", laudo: buildLaudoDisponibilidade(d) });
   }
   const lt = s.leadtime;
   const ltI = lt.leadTimeT1 || lt.tempoT1 || 0;
@@ -121,10 +121,10 @@ function indicadoresExtras(s: AppState): Indicador[] {
   const temDist = m.distanciaT1 > 0 && m.distanciaT3 > 0;
   const temTempo = m.tempoT1 > 0 && m.tempoT3 > 0;
   const laudoMov = temDist || temTempo ? buildLaudoMovimentacao(m, { distancia: temDist, tempo: temTempo }) : "";
-  if (temDist) out.push({ nome: "Movimentação", inicial: m.distanciaT1, final: m.distanciaT3, unidade: "m", origem: "Movimentação", laudo: laudoMov });
+  if (temDist) out.push({ nome: "Movimentação", inicial: m.distanciaT1, final: m.distanciaT3, unidade: "metros", origem: "Movimentação", laudo: laudoMov });
   if (temTempo) out.push({ nome: temDist ? "Tempo de movimentação" : "Movimentação", inicial: m.tempoT1, final: m.tempoT3, unidade: m.unidadeTempo || "minutos", origem: "Movimentação", laudo: temDist ? "" : laudoMov });
   const a = s.area;
-  if (a.areaT1 > 0 && a.areaT3 > 0) out.push({ nome: "Área ocupada", inicial: a.areaT1, final: a.areaT3, unidade: "m²", origem: "Área", laudo: buildLaudoArea(a) });
+  if (a.areaT1 > 0 && a.areaT3 > 0) out.push({ nome: "Área ocupada", inicial: a.areaT1, final: a.areaT3, unidade: "metros quadrados", origem: "Área", laudo: buildLaudoArea(a) });
   return out;
 }
 
