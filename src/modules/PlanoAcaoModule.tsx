@@ -16,7 +16,7 @@ interface Props {
   data: PlanoAcaoData;
   onChange: (d: Partial<PlanoAcaoData>) => void;
   /** Valores vindos da Proposta/Relatório, usados enquanto o campo não for editado aqui. */
-  defaults?: { empresa: string; responsavelEmpresa: string; consultor: string };
+  defaults?: { empresa: string; responsavelEmpresa: string; consultor: string; dataCriacao?: string; dataRevisao?: string };
 }
 
 function CustomDatePicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
@@ -126,6 +126,18 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
     empresa: data.metadata.empresa ?? defaults?.empresa ?? "",
     responsavelEmpresa: data.metadata.responsavelEmpresa ?? defaults?.responsavelEmpresa ?? "",
     consultor: data.metadata.consultor ?? defaults?.consultor ?? "",
+  };
+  /** Cabeçalho do plano: o que estiver vazio vem do Relatório (datas de execução e encerramento) e do consultor. */
+  const metaPlano = {
+    ...data.metadata,
+    dataCriacao: data.metadata.dataCriacao || defaults?.dataCriacao || "",
+    dataRevisao: data.metadata.dataRevisao || defaults?.dataRevisao || "",
+    respCriacao: data.metadata.respCriacao || cab.consultor,
+    respRevisao: data.metadata.respRevisao || cab.consultor,
+  };
+  const nomeArquivo = (sufixo = "") => {
+    const empresa = cab.empresa.replace(/[\\/:*?"<>|]+/g, "").trim();
+    return `Plano de Ação${empresa ? ` - ${empresa}` : ""}${sufixo}.xlsx`;
   };
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newAcaoWhat, setNewAcaoWhat] = useState("");
@@ -262,7 +274,7 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
       await workbook.xlsx.load(arrayBuffer);
 
       const ws = workbook.worksheets[0];
-      const m = data.metadata;
+      const m = metaPlano;
       preencherCabecalho(ws, cab, m);
 
       const buffer = await workbook.xlsx.writeBuffer();
@@ -270,7 +282,7 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `Modelo_Plano_Acao_${m.indicador || 'Vazio'}.xlsx`;
+      link.download = nomeArquivo(" (modelo)");
       link.click();
       window.URL.revokeObjectURL(url);
 
@@ -300,7 +312,7 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
       await workbook.xlsx.load(arrayBuffer);
 
       const ws = workbook.worksheets[0];
-      const m = data.metadata;
+      const m = metaPlano;
       preencherCabecalho(ws, cab, m);
       preencherAcoes(ws, data.acoes);
 
@@ -309,7 +321,7 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `Plano_Acao_${m.indicador || 'Exportado'}.xlsx`;
+      link.download = nomeArquivo();
       link.click();
       window.URL.revokeObjectURL(url);
 
@@ -347,13 +359,13 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
           <div className="sm:col-span-2"><InputField label="Nome da empresa" value={cab.empresa} onChange={v => updateMeta("empresa", v)} /></div>
           <InputField label="Responsável da empresa" value={cab.responsavelEmpresa} onChange={v => updateMeta("responsavelEmpresa", v)} />
           <InputField label="Consultor(a)" value={cab.consultor} onChange={v => updateMeta("consultor", v)} />
-          <CustomDatePicker label="Data de Criação" value={data.metadata.dataCriacao} onChange={v => updateMeta("dataCriacao", v)} />
-          <InputField label="Responsável (Consultor/Empresário)" value={data.metadata.respCriacao} onChange={v => updateMeta("respCriacao", v)} />
+          <CustomDatePicker label="Data de Criação" value={metaPlano.dataCriacao} onChange={v => updateMeta("dataCriacao", v)} />
+          <InputField label="Responsável (Consultor/Empresário)" value={metaPlano.respCriacao} onChange={v => updateMeta("respCriacao", v)} />
           <InputField label="Objetivo" value={data.metadata.objetivo} onChange={v => updateMeta("objetivo", v)} />
           <InputField label="Meta" value={data.metadata.meta} onChange={v => updateMeta("meta", v)} />
 
-          <CustomDatePicker label="Data de Revisão" value={data.metadata.dataRevisao} onChange={v => updateMeta("dataRevisao", v)} />
-          <InputField label="Responsável (Revisão)" value={data.metadata.respRevisao} onChange={v => updateMeta("respRevisao", v)} />
+          <CustomDatePicker label="Data de Revisão" value={metaPlano.dataRevisao} onChange={v => updateMeta("dataRevisao", v)} />
+          <InputField label="Responsável (Revisão)" value={metaPlano.respRevisao} onChange={v => updateMeta("respRevisao", v)} />
           <div className="md:col-span-2"><InputField label="Indicador" value={data.metadata.indicador} onChange={v => updateMeta("indicador", v)} /></div>
         </div>
       </div>
