@@ -7,6 +7,7 @@ import { Trash2, Download, CheckCircle, ChevronDown, ChevronUp, Plus, Calendar a
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import ExcelJS from "exceljs";
+import { lerCabecalho, preencherAcoes, preencherCabecalho, textoCelula } from "@/lib/plano-acao-excel";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -126,20 +127,6 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
     responsavelEmpresa: data.metadata.responsavelEmpresa ?? defaults?.responsavelEmpresa ?? "",
     consultor: data.metadata.consultor ?? defaults?.consultor ?? "",
   };
-  /** Linhas 1 e 2 da planilha: empresa, responsável da empresa e consultor. */
-  const writeCabecalho = (ws: ExcelJS.Worksheet) => {
-    ws.getCell('A1').value = cab.empresa ? `Empresa: ${cab.empresa}` : "";
-    ws.getCell('A1').font = { ...(ws.getCell('A3').font ?? {}), bold: true, size: 12 };
-    ws.getCell('A2').style = { ...ws.getCell('A3').style };
-    ws.getCell('A2').value = "Responsável da empresa:";
-    ws.getCell('B2').style = { ...ws.getCell('B3').style };
-    ws.getCell('B2').value = cab.responsavelEmpresa;
-    ws.getCell('C2').style = { ...ws.getCell('C3').style };
-    ws.getCell('C2').value = "Consultor:";
-    ws.getCell('D2').style = { ...ws.getCell('D3').style };
-    ws.getCell('D2').value = cab.consultor;
-    try { ws.mergeCells('D2:E2'); } catch { /* já mesclada */ }
-  };
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newAcaoWhat, setNewAcaoWhat] = useState("");
 
@@ -173,20 +160,7 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const parseCellString = (cell: ExcelJS.Cell): string => {
-      const val = cell.value;
-      if (val === null || val === undefined) return "";
-      if (val instanceof Date) {
-        const y = val.getFullYear();
-        const m = String(val.getMonth() + 1).padStart(2, '0');
-        const d = String(val.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-      if (typeof val === 'object' && 'result' in val) {
-        return val.result?.toString() || "";
-      }
-      return val.toString();
-    };
+    const parseCellString = textoCelula;
 
     const parseCellNumber = (cell: ExcelJS.Cell): number => {
       const val = cell.value;
@@ -207,13 +181,8 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
         return;
       }
 
-      const temCabecalho = /respons[aá]vel da empresa/i.test(parseCellString(ws.getCell('A2')));
       const metadata = {
-        ...(temCabecalho ? {
-          empresa: parseCellString(ws.getCell('A1')).replace(/^s*Empresa:s*/i, ""),
-          responsavelEmpresa: parseCellString(ws.getCell('B2')),
-          consultor: parseCellString(ws.getCell('D2')),
-        } : {}),
+        ...(lerCabecalho(ws) ?? {}),
         dataCriacao: parseCellString(ws.getCell('B3')),
         respCriacao: parseCellString(ws.getCell('D3')),
         objetivo: parseCellString(ws.getCell('G3')),
@@ -294,16 +263,7 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
 
       const ws = workbook.worksheets[0];
       const m = data.metadata;
-
-      if (m.dataCriacao) ws.getCell('B3').value = m.dataCriacao;
-      if (m.respCriacao) ws.getCell('D3').value = m.respCriacao;
-      if (m.objetivo) ws.getCell('G3').value = m.objetivo;
-      if (m.meta) ws.getCell('I3').value = m.meta;
-
-      if (m.dataRevisao) ws.getCell('B4').value = m.dataRevisao;
-      if (m.respRevisao) ws.getCell('D4').value = m.respRevisao;
-      if (m.indicador) ws.getCell('G4').value = m.indicador;
-      writeCabecalho(ws);
+      preencherCabecalho(ws, cab, m);
 
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
@@ -341,33 +301,8 @@ export function PlanoAcaoModule({ data, onChange, defaults }: Props) {
 
       const ws = workbook.worksheets[0];
       const m = data.metadata;
-
-      if (m.dataCriacao) ws.getCell('B3').value = m.dataCriacao;
-      if (m.respCriacao) ws.getCell('D3').value = m.respCriacao;
-      if (m.objetivo) ws.getCell('G3').value = m.objetivo;
-      if (m.meta) ws.getCell('I3').value = m.meta;
-
-      if (m.dataRevisao) ws.getCell('B4').value = m.dataRevisao;
-      if (m.respRevisao) ws.getCell('D4').value = m.respRevisao;
-      if (m.indicador) ws.getCell('G4').value = m.indicador;
-      writeCabecalho(ws);
-
-      let currentRow = 8;
-      data.acoes.forEach((a) => {
-        ws.getCell(`A${currentRow}`).value = a.what;
-        ws.getCell(`B${currentRow}`).value = a.how || "";
-        ws.getCell(`C${currentRow}`).value = a.who || "";
-        ws.getCell(`D${currentRow}`).value = a.start || "";
-        ws.getCell(`E${currentRow}`).value = a.end || "";
-        ws.getCell(`F${currentRow}`).value = a.where || "";
-        ws.getCell(`G${currentRow}`).value = a.why || "";
-        ws.getCell(`H${currentRow}`).value = a.howMuch ? Number(a.howMuch) : 0;
-        ws.getCell(`I${currentRow}`).value = a.percent ? (Number(a.percent) / 100) : 0;
-        ws.getCell(`K${currentRow}`).value = a.obs || "";
-        ws.getCell(`L${currentRow}`).value = a.status || "NÃO INICIADO";
-
-        currentRow++;
-      });
+      preencherCabecalho(ws, cab, m);
+      preencherAcoes(ws, data.acoes);
 
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
