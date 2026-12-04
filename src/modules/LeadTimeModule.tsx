@@ -3,6 +3,7 @@ import { KpiCard } from "@/components/KpiCard";
 import { ComparisonChart } from "@/components/ComparisonChart";
 import { ChevronDown } from "lucide-react";
 import { EditableLaudoCard } from "@/components/EditableLaudoCard";
+import { buildLaudoLeadTime } from "@/lib/laudos";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface Props {
@@ -33,7 +34,7 @@ export function LeadTimeModule({ data, onChange }: Props) {
   const melhoriasTxt = (data.melhorias || "").trim() || "das melhorias implementadas";
   const reducaoTxt = (data.reducaoObtida || "").trim() || "com a eliminação de desperdícios no fluxo";
 
-  const laudo = `O tempo de atravessamento (lead time) inicial era de ${tI} ${getUnit(tI, uBase)}. Com a implementação ${melhoriasTxt}, o lead time foi reduzido para ${tF} ${getUnit(tF, uBase)}, representando uma redução de ${reducaoPercentual.toFixed(6).replace(".", ",")}% no tempo total de entrega do produto. Essa evolução foi obtida ${reducaoTxt}.`;
+  const laudo = buildLaudoLeadTime(data);
 
   const chartData = [
     { name: "Tempo", T1: Number(tI.toFixed(6)), T3: Number(tF.toFixed(6)) }

@@ -5,6 +5,7 @@ import { KpiCard } from "@/components/KpiCard";
 import { ComparisonChart } from "@/components/ComparisonChart";
 import { ChevronDown } from "lucide-react";
 import { EditableLaudoCard } from "@/components/EditableLaudoCard";
+import { buildLaudoMovimentacao } from "@/lib/laudos";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface Props {
@@ -40,29 +41,7 @@ export function MovimentacaoModule({ data, onChange }: Props) {
     return unit;
   };
 
-  // Lógica inteligente para o laudo
-  const rawFerramenta = (data.ferramentaUtilizada || "").trim();
-  const descricaoTxt = (data.acaoMelhoria || "").trim() || "com as melhorias realizadas";
-  const isPlural = /,| e |\//i.test(rawFerramenta);
-
-  let ferramentaComPreposicao = "da ferramenta aplicada";
-  if (rawFerramenta) {
-    ferramentaComPreposicao = isPlural
-      ? `das ferramentas ${rawFerramenta}`
-      : `da ferramenta ${rawFerramenta}`;
-  }
-
-  const formatDec = (val: number) => val.toString().replace(".", ",");
-
-  let laudo = `Por intermédio ${ferramentaComPreposicao} foi realizado ${descricaoTxt}.`;
-
-  if (exibir === "ambos" || exibir === "distancia") {
-    laudo += `\n\nDistância: A medição inicial era de ${formatDec(dI)}m, reduzida para ${formatDec(dF)}m, representando redução de ${redD}% em distância.`;
-  }
-
-  if (exibir === "ambos" || exibir === "tempo") {
-    laudo += `\n\nTempo: O tempo inicial era de ${formatDec(tI)} ${getUnit(tI, uBase)}, reduzido para ${formatDec(tF)} ${getUnit(tF, uBase)}, representando redução de ${redT}% em tempo.`;
-  }
+  const laudo = buildLaudoMovimentacao(data);
 
   const parseDecimal = (val: string) => {
     const cleaned = val.replace(/[^\d,.-]/g, "");

@@ -130,7 +130,7 @@ describe("Relatório de atendimento", () => {
     expect((dg.getCell("D30").value as ExcelJS.CellFormulaValue).formula).toBe("1+1");
     expect(cleared.map(c => `${c.sheet}!${c.ref}`).sort()).toEqual(["DADOS GERAIS!D28", "DADOS GERAIS!D9", "RELATÓRIO!B67"]);
 
-    expect(rel.getCell("C335").value).toBe(buildLaudoProdutividade(state().produtividade));
+    expect(String(rel.getCell("C335").value).startsWith("Produtividade: " + buildLaudoProdutividade(state().produtividade))).toBe(true);
     expect(rel.getCell("C339").value).toBe(buildLaudoPayback(state().payback, state().produtividade, state().resumo));
 
     expect(rel.getCell("E330").value).toBe(0); // investimento sempre R$ 0,00
@@ -153,7 +153,7 @@ describe("Relatório de atendimento", () => {
     const t = buildRelatorioTargets(s);
     expect(t.find(x => x.id === "descricao")).toMatchObject({ value: "Descrição escrita à mão." });
     expect(t.find(x => x.id === "conclusao")).toMatchObject({ value: "Conclusão escrita à mão." });
-    expect(t.find(x => x.id === "laudoProd")).toMatchObject({ value: "Laudo operacional à mão." });
+    expect((t.find(x => x.id === "laudoProd") as any).value).toMatch(/^Produtividade: Laudo operacional à mão\.\n/);
     expect(t.find(x => x.id === "laudoPay")).toMatchObject({ value: "Laudo de payback à mão." });
   });
 
@@ -166,6 +166,27 @@ describe("Relatório de atendimento", () => {
     expect(gerada.value).toContain("\nO resultado geral do projeto");
     s.resumo = { ...s.resumo, conclusaoEditada: "Primeira parte.\r\n\r\n  \nSegunda parte.\n\nTerceira." };
     expect(buildRelatorioTargets(s).find(x => x.id === "conclusao")).toMatchObject({ value: "Primeira parte.\nSegunda parte.\nTerceira." });
+  });
+
+  it("3.11 brings the text of every indicator in 3.10 and names distance 'Movimentação'", () => {
+    const s = state();
+    s.produtividade = { ...s.produtividade, volumeT1: 94.29, volumeT3: 160.81, horasT1: 8.8, horasT3: 8.8, operadoresT1: 3, operadoresT3: 3 };
+    s.disponibilidade = { ...s.disponibilidade, tempoTotalT1: 480, tempoTotalT3: 480, paradasNaoPlanT1: 100, paradasNaoPlanT3: 30 };
+    s.qualidade = { ...s.qualidade, quantidadeT1: 0, quantidadeT3: 0 };
+    s.area = { ...s.area, areaT1: 0, areaT3: 0 };
+    s.leadtime = { ...s.leadtime, leadTimeT1: 0, leadTimeT3: 0, tempoT1: 0, tempoT3: 0 } as any;
+    s.movimentacao = { ...s.movimentacao, distanciaT1: 80, distanciaT3: 50, tempoT1: 0, tempoT3: 0, ferramentaUtilizada: "Diagrama de Espaguete", acaoMelhoria: "o novo layout" };
+    const t = buildRelatorioTargets(s);
+    const nomes = t.filter(x => x.kind === "slot" && x.id.startsWith("indI")).map((x: any) => x.values[0].value);
+    expect(nomes).toEqual(["Disponibilidade", "Movimentação"]);
+    const texto = (t.find(x => x.id === "laudoProd") as any).value as string;
+    const linhas = texto.split("\n");
+    expect(linhas[0]).toMatch(/^Produtividade: No estágio inicial/);
+    expect(linhas[1]).toMatch(/^Disponibilidade: A análise de disponibilidade/);
+    expect(texto).toContain("18,421053%");
+    expect(linhas[2]).toBe("Movimentação: Por intermédio da ferramenta Diagrama de Espaguete foi realizado o novo layout.");
+    expect(linhas[3]).toContain("redução de 37,500000% em distância");
+    expect(texto).not.toMatch(/\n\s*\n/);
   });
 
   it("sends laudos as soon as the tab has data and lists what is missing", () => {

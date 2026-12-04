@@ -1,7 +1,8 @@
 // Laudos das abas Produtividade e Payback.
 // Usados na tela de cada aba e no Relatório de Atendimento (3.11 e 3.12), para mostrarem o mesmo texto.
 import {
-  calcPayback, calcProdutividade, calcQualidade,
+  calcArea, calcDisponibilidade, calcMovimentacao, calcPayback, calcProdutividade, calcQualidade,
+  type AreaData, type DisponibilidadeData, type LeadTimeData, type MovimentacaoData,
   type PaybackData, type QualidadeData, type ProdutividadeData, type ResumoData,
 } from "@/store/useAppStore";
 
@@ -62,6 +63,65 @@ export function buildLaudoPayback(data: PaybackData, prodData: ProdutividadeData
   const colabTxt1 = op1 === 1 ? "colaborador" : "colaboradores";
   const colabTxt3 = op3 === 1 ? "colaborador" : "colaboradores";
   return `No estágio inicial, havia ${op1} ${colabTxt1}, com custo total por mês de ${formatBRL(r.salI)}, ${data.dedicacaoInicial || 100}% utilizados na operação. Produziam-se ${r.prodMensalI.toLocaleString("pt-BR")} ${u}/mês, a custo de mão de obra de ${formatBRL(r.custoI)}. Após intervenção, permaneceram ${op3} ${colabTxt3}, com custo total por mês de ${formatBRL(r.salF)}, ${data.dedicacaoFinal || 100}% utilizado no processo. Passaram a produzir ${r.prodMensalF.toLocaleString("pt-BR")} ${u}/mês, a custo de mão de obra de ${formatBRL(r.custoF)}. Reduziu-se então ${formatBRL(Math.max(0, r.custoI - r.custoF))} no custo de mão de obra por ${u1}, que gerou o retorno mensal de ${formatBRL(r.reducaoMensal)}. Portanto, um payback de ${r.paybackMeses > 0 ? r.paybackMeses.toFixed(2) : "0,00"} ${r.paybackMeses === 1 ? "mês" : "meses"}.`;
+}
+
+const unidadeTempo = (val: number, unit: string) => {
+  if (unit === "segundos") return val === 1 ? "segundo" : "segundos";
+  if (unit === "minutos") return val === 1 ? "minuto" : "minutos";
+  if (unit === "horas") return val === 1 ? "hora" : "horas";
+  if (unit === "dias") return val === 1 ? "dia" : "dias";
+  return unit;
+};
+
+/** Laudo de Disponibilidade (aba Disponibilidade). */
+export function buildLaudoDisponibilidade(data: DisponibilidadeData): string {
+  const r = calcDisponibilidade(data);
+  const u = data.unidadeTempo || "minutos";
+  return `A análise de disponibilidade demonstrou que, no estágio inicial, o tempo real de operação era de ${r.realT1} ${unidadeTempo(r.realT1, u)} frente a um tempo disponível de ${r.dispT1} ${unidadeTempo(r.dispT1, u)}. Com a redução das paradas não planejadas, o tempo real subiu para ${r.realT3} ${unidadeTempo(r.realT3, u)}, representando um aumento de ${r.aumento.toFixed(6).replace(".", ",")}% na utilização efetiva do recurso.`;
+}
+
+/**
+ * Laudo de Movimentação (aba Movimentação). Na aba, distância e tempo seguem a escolha
+ * "exibir no laudo"; no relatório entram as medições que têm valor.
+ */
+export function buildLaudoMovimentacao(data: MovimentacaoData, mostrar?: { distancia: boolean; tempo: boolean }): string {
+  const r = calcMovimentacao(data);
+  const exibir = data.exibirNoLaudo || "ambos";
+  const { distancia, tempo } = mostrar ?? { distancia: exibir === "ambos" || exibir === "distancia", tempo: exibir === "ambos" || exibir === "tempo" };
+  const rawFerramenta = (data.ferramentaUtilizada || "").trim();
+  const descricaoTxt = (data.acaoMelhoria || "").trim() || "com as melhorias realizadas";
+  const isPlural = /,| e |\//i.test(rawFerramenta);
+  const ferramentaComPreposicao = rawFerramenta ? (isPlural ? `das ferramentas ${rawFerramenta}` : `da ferramenta ${rawFerramenta}`) : "da ferramenta aplicada";
+  const formatDec = (val: number) => val.toString().replace(".", ",");
+  const dI = data.distanciaT1 || 0, dF = data.distanciaT3 || 0, tI = data.tempoT1 || 0, tF = data.tempoT3 || 0;
+  const uBase = data.unidadeTempo || "minutos";
+  let laudo = `Por intermédio ${ferramentaComPreposicao} foi realizado ${descricaoTxt}.`;
+  if (distancia) laudo += `\n\nDistância: A medição inicial era de ${formatDec(dI)}m, reduzida para ${formatDec(dF)}m, representando redução de ${r.reducaoDist.toFixed(6).replace(".", ",")}% em distância.`;
+  if (tempo) laudo += `\n\nTempo: O tempo inicial era de ${formatDec(tI)} ${unidadeTempo(tI, uBase)}, reduzido para ${formatDec(tF)} ${unidadeTempo(tF, uBase)}, representando redução de ${r.reducaoTempo.toFixed(6).replace(".", ",")}% em tempo.`;
+  return laudo;
+}
+
+/** Redução do lead time como aparece na aba (nunca negativa). */
+export function reducaoLeadTime(data: LeadTimeData) {
+  const tI = data.leadTimeT1 || data.tempoT1 || 0;
+  const tF = data.leadTimeT3 || data.tempoT3 || 0;
+  const reducaoAbsoluta = Math.max(0, tI - tF);
+  return { tI, tF, reducaoAbsoluta, reducaoPercentual: tI > 0 ? (reducaoAbsoluta / tI) * 100 : 0 };
+}
+
+/** Laudo de Lead Time (aba Lead Time). */
+export function buildLaudoLeadTime(data: LeadTimeData): string {
+  const { tI, tF, reducaoPercentual } = reducaoLeadTime(data);
+  const uBase = data.unidadeTempo || "dias";
+  const melhoriasTxt = (data.melhorias || "").trim() || "das melhorias implementadas";
+  const reducaoTxt = (data.reducaoObtida || "").trim() || "com a eliminação de desperdícios no fluxo";
+  return `O tempo de atravessamento (lead time) inicial era de ${tI} ${unidadeTempo(tI, uBase)}. Com a implementação ${melhoriasTxt}, o lead time foi reduzido para ${tF} ${unidadeTempo(tF, uBase)}, representando uma redução de ${reducaoPercentual.toFixed(6).replace(".", ",")}% no tempo total de entrega do produto. Essa evolução foi obtida ${reducaoTxt}.`;
+}
+
+/** Laudo de Área (aba Área). */
+export function buildLaudoArea(data: AreaData): string {
+  const r = calcArea(data);
+  return `A área ocupada inicial era de ${data.areaT1 || 0}m². Com o novo layout/otimização, reduziu-se para ${data.areaT3 || 0}m², liberando ${r.economiaM2.toFixed(1).replace(".", ",")}m² de área útil (${r.reducaoPercent.toFixed(1).replace(".", ",")}%), gerando uma economia imobiliária mensal de R$ ${r.economiaMensal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`;
 }
 
 /** Laudo de Qualidade (aba Qualidade), com o produto escolhido na aba Produtividade. */

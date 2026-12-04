@@ -6,7 +6,10 @@ import {
   type AppState, emptyRelatorio,
 } from "@/store/useAppStore";
 import { buildConclusao, buildDescricao } from "@/lib/resumo-textos";
-import { buildLaudoPayback, buildLaudoProdutividade, produto } from "@/lib/laudos";
+import {
+  buildLaudoArea, buildLaudoDisponibilidade, buildLaudoLeadTime, buildLaudoMovimentacao, buildLaudoPayback,
+  buildLaudoProdutividade, buildLaudoQualidade, produto,
+} from "@/lib/laudos";
 import type { SheetImage } from "@/lib/xlsx-image";
 
 export type CellValue = string | number;
@@ -89,32 +92,39 @@ export function splitEndereco(endereco: string): { rua: string; numero: string; 
   return { rua: parts[0], numero: parts[1], bairro: parts[2] };
 }
 
+/** Texto corrido para a planilha: cada parte numa linha, sem linhas em branco entre elas. */
+export const semLinhasEmBranco = (t: string) => t.replace(/\r\n?/g, "\n").replace(/\n[ \t]*(?:\n[ \t]*)+/g, "\n").trim();
+
 const has = (v: CellValue | undefined | null): v is CellValue =>
   typeof v === "number" ? Number.isFinite(v) && v !== 0 : Boolean(v && String(v).trim());
 
-interface Indicador { nome: string; inicial: number; final: number; unidade: string; origem: string }
+interface Indicador { nome: string; inicial: number; final: number; unidade: string; origem: string; laudo: string }
 
 function indicadoresExtras(s: AppState): Indicador[] {
   const out: Indicador[] = [];
   const q = s.qualidade;
   if (q.quantidadeT1 > 0 && q.quantidadeT3 > 0) {
     const r = calcQualidade(q);
-    out.push({ nome: `Índice de ${produto(s.produtividade?.unidade).plural} conformes`, inicial: r.indiceT1, final: r.indiceT3, unidade: "%", origem: "Qualidade" });
+    out.push({ nome: `Índice de ${produto(s.produtividade?.unidade).plural} conformes`, inicial: r.indiceT1, final: r.indiceT3, unidade: "%", origem: "Qualidade", laudo: buildLaudoQualidade(q, s.produtividade?.unidade) });
   }
   const d = s.disponibilidade;
   if ([d.paradasPlanT1, d.paradasNaoPlanT1, d.paradasPlanT3, d.paradasNaoPlanT3].some(v => v > 0)) {
     const r = calcDisponibilidade(d);
-    out.push({ nome: "Disponibilidade", inicial: r.indT1, final: r.indT3, unidade: "%", origem: "Disponibilidade" });
+    out.push({ nome: "Disponibilidade", inicial: r.indT1, final: r.indT3, unidade: "%", origem: "Disponibilidade", laudo: buildLaudoDisponibilidade(d) });
   }
   const lt = s.leadtime;
   const ltI = lt.leadTimeT1 || lt.tempoT1 || 0;
   const ltF = lt.leadTimeT3 || lt.tempoT3 || 0;
-  if (ltI > 0 && ltF > 0) out.push({ nome: "Lead Time", inicial: ltI, final: ltF, unidade: lt.unidadeTempo || "dias", origem: "Lead Time" });
+  if (ltI > 0 && ltF > 0) out.push({ nome: "Lead Time", inicial: ltI, final: ltF, unidade: lt.unidadeTempo || "dias", origem: "Lead Time", laudo: buildLaudoLeadTime(lt) });
+  // Movimentação: o nome padrão no relatório é "Movimentação" (distância); o tempo, se houver, vem na linha seguinte.
   const m = s.movimentacao;
-  if (m.distanciaT1 > 0 && m.distanciaT3 > 0) out.push({ nome: "Distância percorrida", inicial: m.distanciaT1, final: m.distanciaT3, unidade: "m", origem: "Movimentação" });
-  if (m.tempoT1 > 0 && m.tempoT3 > 0) out.push({ nome: "Tempo de movimentação", inicial: m.tempoT1, final: m.tempoT3, unidade: m.unidadeTempo || "minutos", origem: "Movimentação" });
+  const temDist = m.distanciaT1 > 0 && m.distanciaT3 > 0;
+  const temTempo = m.tempoT1 > 0 && m.tempoT3 > 0;
+  const laudoMov = temDist || temTempo ? buildLaudoMovimentacao(m, { distancia: temDist, tempo: temTempo }) : "";
+  if (temDist) out.push({ nome: "Movimentação", inicial: m.distanciaT1, final: m.distanciaT3, unidade: "m", origem: "Movimentação", laudo: laudoMov });
+  if (temTempo) out.push({ nome: temDist ? "Tempo de movimentação" : "Movimentação", inicial: m.tempoT1, final: m.tempoT3, unidade: m.unidadeTempo || "minutos", origem: "Movimentação", laudo: temDist ? "" : laudoMov });
   const a = s.area;
-  if (a.areaT1 > 0 && a.areaT3 > 0) out.push({ nome: "Área ocupada", inicial: a.areaT1, final: a.areaT3, unidade: "m²", origem: "Área" });
+  if (a.areaT1 > 0 && a.areaT3 > 0) out.push({ nome: "Área ocupada", inicial: a.areaT1, final: a.areaT3, unidade: "m²", origem: "Área", laudo: buildLaudoArea(a) });
   return out;
 }
 
@@ -205,8 +215,7 @@ export function buildRelatorioTargets(s: AppState): RelatorioTarget[] {
   const resumoPreenchido = Boolean(r.nomeEmpresa?.trim() || r.processos?.trim());
   const descricao = r.descricaoEditada ?? (resumoPreenchido ? buildDescricao(r).tela : "");
   // Na planilha a conclusão é texto corrido: cada parte numa linha, sem linhas em branco entre elas.
-  const conclusao = (r.conclusaoEditada ?? (resumoPreenchido ? buildConclusao(s).textoTela : ""))
-    .replace(/\r\n?/g, "\n").replace(/\n[ \t]*(?:\n[ \t]*)+/g, "\n").trim();
+  const conclusao = semLinhasEmBranco(r.conclusaoEditada ?? (resumoPreenchido ? buildConclusao(s).textoTela : ""));
   if (descricao.trim()) targets.push({ kind: "block", id: "descricao", sheet: REL, label: "Descrição do processo produtivo", value: descricao, campo: "3.1 Descrição do processo produtivo", origem: "Resumo (Descrição do Processo)" });
   if (conclusao.trim()) targets.push({ kind: "block", id: "conclusao", sheet: "CONCLUSÃO", label: "5 - Conclusão", value: conclusao, campo: "5 Conclusão", origem: "Resumo (Conclusão do Projeto)" });
 
@@ -214,12 +223,18 @@ export function buildRelatorioTargets(s: AppState): RelatorioTarget[] {
   const prodPreenchida = prod.volumeT1 > 0 || prod.volumeT3 > 0;
   const pb = s.payback;
   const paybackPreenchido = [pb.salarioBaseInicial, pb.salarioBaseFinal, pb.valorConsultoria, pb.investimentoExtra].some(v => (v || 0) > 0);
-  const laudoProd = prod.laudoEditado ?? (prodPreenchida ? buildLaudoProdutividade(prod) : "");
+  // 3.11: o texto de cada indicador que aparece em 3.10 (Produtividade e os extras), um por linha.
+  const extras = indicadoresExtras(s).slice(0, 5);
+  const textoProd = prod.laudoEditado ?? (prodPreenchida ? buildLaudoProdutividade(prod) : "");
+  const textosExtras = extras.filter(i => i.laudo.trim()).map(i => `${i.origem}: ${i.laudo}`);
+  const laudoProd = (textosExtras.length && textoProd.trim() ? [`Produtividade: ${textoProd}`, ...textosExtras] : [textoProd, ...textosExtras])
+    .join("\n");
+  const laudoIndicadores = semLinhasEmBranco(laudoProd);
   const laudoPay = s.payback.laudoEditado ?? (paybackPreenchido ? buildLaudoPayback(s.payback, prod, r) : "");
-  if (laudoProd.trim()) targets.push({ kind: "block", id: "laudoProd", sheet: REL, label: "Análise dos indicadores", value: laudoProd, campo: "3.11 Análise dos indicadores", origem: "Produtividade (Laudo Operacional)" });
+  if (laudoIndicadores) targets.push({ kind: "block", id: "laudoProd", sheet: REL, label: "Análise dos indicadores", value: laudoIndicadores, campo: "3.11 Análise dos indicadores", origem: textosExtras.length ? "Laudos dos indicadores" : "Produtividade (Laudo Operacional)" });
   if (laudoPay.trim()) targets.push({ kind: "block", id: "laudoPay", sheet: REL, label: "Análise do retorno do programa", value: laudoPay, campo: "3.12 Análise do retorno do programa", origem: "Payback (Laudo de Payback)" });
 
-  indicadoresExtras(s).slice(0, 5).forEach((ind, i) => {
+  extras.forEach((ind, i) => {
     targets.push({
       kind: "slot", id: `indI${i}`, sheet: REL, below: "Produtividade (medição inicial)", index: i,
       values: [{ position: 0, value: ind.nome }, { position: 1, value: ind.inicial }, { position: -1, value: ind.unidade }],

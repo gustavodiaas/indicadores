@@ -3,6 +3,7 @@ import { type AreaData, calcArea } from "@/store/useAppStore";
 import { KpiCard } from "@/components/KpiCard";
 import { ComparisonChart } from "@/components/ComparisonChart";
 import { EditableLaudoCard } from "@/components/EditableLaudoCard";
+import { buildLaudoArea } from "@/lib/laudos";
 
 interface Props {
   data: AreaData;
@@ -37,7 +38,7 @@ export function AreaModule({ data, onChange }: Props) {
   const r = calcArea(data);
   const chartData = [{ name: "Área (m²)", T1: data.areaT1 || 0, T3: data.areaT3 || 0 }];
 
-  const laudo = `A área ocupada inicial era de ${data.areaT1 || 0}m². Com o novo layout/otimização, reduziu-se para ${data.areaT3 || 0}m², liberando ${r.economiaM2.toFixed(1).replace(".", ",")}m² de área útil (${r.reducaoPercent.toFixed(1).replace(".", ",")}%), gerando uma economia imobiliária mensal de R$ ${r.economiaMensal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`;
+  const laudo = buildLaudoArea(data);
 
   return (
     <div className="analysis-layout">
