@@ -16,6 +16,8 @@ export interface AcaoPlano {
 
 const ROTULO_RESPONSAVEL = "Responsável da empresa:";
 const ROTULO_CONSULTOR = "Consultor:";
+const ROTULO_SENAI = "SENAI:";
+const ROTULO_EMPRESA = "Empresa:";
 
 /** Texto de uma célula (datas viram "AAAA-MM-DD", como o app guarda). */
 export function textoCelula(cell: ExcelJS.Cell): string {
@@ -102,8 +104,12 @@ export function preencherCabecalho(ws: ExcelJS.Worksheet, cab: CabecalhoPlano, m
   };
   datas("B3", m.dataCriacao);
   datas("B4", m.dataRevisao);
+  // Responsáveis pelo plano: SENAI (consultor) na linha 3 e empresa na linha 4.
+  ws.getCell("C3").value = ROTULO_SENAI;
+  ws.getCell("C4").value = ROTULO_EMPRESA;
   if (m.respCriacao) { ws.getCell("D3").numFmt = "@"; ws.getCell("D3").value = m.respCriacao; }
   if (m.respRevisao) { ws.getCell("D4").numFmt = "@"; ws.getCell("D4").value = m.respRevisao; }
+  ws.getCell("D5").value = null; // sem o "Quando" acima de Início e Fim
   if (m.objetivo) ws.getCell("G3").value = m.objetivo;
   if (m.meta) { ws.getCell("I3").numFmt = "@"; ws.getCell("I3").value = m.meta; }
   if (m.indicador) ws.getCell("G4").value = m.indicador;
@@ -153,6 +159,33 @@ export function preencherAcoes(ws: ExcelJS.Worksheet, acoes: AcaoPlano[]) {
     const linhas = Math.max(...comQuebra.map(col => linhasDoTexto(String(ws.getCell(`${col}${r}`).value ?? ""), largura(ws, col))));
     ws.getRow(r).height = Math.max(ALTURA_MINIMA, linhas * ALTURA_LINHA_TEXTO + 6);
   });
-  const ultima = Math.max(ULTIMA_LINHA_MODELO, PRIMEIRA_LINHA + acoes.length - 1);
+  if (!acoes.length) return; // modelo em branco: mantém as linhas vazias para preencher
+
+  // A tabela termina na última ação: as linhas vazias que sobram do modelo saem.
+  const ultima = PRIMEIRA_LINHA + acoes.length - 1;
+  for (let r = ultima + 1; r <= ULTIMA_LINHA_MODELO; r++) {
+    const row = ws.getRow(r);
+    row.eachCell({ includeEmpty: true }, (cell) => {
+      cell.value = null;
+      cell.style = {};
+      cell.dataValidation = undefined as any;
+    });
+    row.height = undefined as any;
+  }
+  // Fecha a tabela com a borda de baixo na última ação.
+  ws.getRow(ultima).eachCell({ includeEmpty: true }, (cell, col) => {
+    if (col > 12) return;
+    const lado = cell.border?.left ?? cell.border?.right ?? { style: "thin", color: { theme: 4 } };
+    cell.border = { ...(cell.border ?? {}), bottom: lado };
+  });
+  const cfs = (ws as any).conditionalFormattings as { ref: string }[] | undefined;
+  cfs?.forEach(cf => {
+    cf.ref = cf.ref.split(" ").map(parte => {
+      const [ini, fim] = parte.split(":");
+      const linIni = Number(ini.replace(/\D/g, ""));
+      if (linIni > ultima) return "";
+      return fim ? `${ini}:${fim.replace(/\d+$/, String(Math.min(Number(fim.replace(/\D/g, "")), ultima)))}` : ini;
+    }).filter(Boolean).join(" ");
+  });
   ws.autoFilter = `A6:L${ultima}`;
 }

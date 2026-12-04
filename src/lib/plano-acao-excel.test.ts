@@ -50,6 +50,29 @@ describe("Plano de Ação em Excel", () => {
     expect(textoCelula(ws2.getCell("B3"))).toBe("2026-10-01");
   });
 
+  it("follows the consultant's layout: SENAI/Empresa, no 'Quando' and the table ends at the last action", async () => {
+    const wb = await modelo();
+    const ws = wb.worksheets[0];
+    preencherCabecalho(ws, cab, { ...meta, respCriacao: "Consultor Teste", respRevisao: "FULANO" });
+    preencherAcoes(ws, [{ what: "Ação 1" }, { what: "Ação 2" }, { what: "Ação 3" }]);
+    expect([ws.getCell("C3").value, ws.getCell("D3").value, ws.getCell("C4").value, ws.getCell("D4").value]).toEqual(["SENAI:", "Consultor Teste", "Empresa:", "FULANO"]);
+    expect(ws.getCell("D5").value).toBeNull();
+    expect(ws.autoFilter).toBe("A6:L10");
+    expect(ws.getCell("A11").value).toBeNull();
+    expect(ws.getCell("L11").value).toBeNull();
+    expect(ws.getCell("A11").fill).toBeUndefined();
+    expect(ws.getCell("A10").border.bottom).toBeTruthy();
+    expect(((ws as any).conditionalFormattings as { ref: string }[]).map(c => c.ref)).toEqual(["K8:K10", "L8:L10"]);
+  });
+
+  it("keeps the empty rows in the blank template", async () => {
+    const wb = await modelo();
+    const ws = wb.worksheets[0];
+    preencherAcoes(ws, []);
+    expect(ws.getCell("L12").value).toBe("NÃO INICIADO");
+    expect(ws.getCell("A69").fill).toBeTruthy();
+  });
+
   it("still reads the header of plans downloaded before", async () => {
     const wb = await modelo();
     const ws = wb.worksheets[0];
