@@ -5,7 +5,7 @@ import {
   calcDisponibilidade, calcPayback, calcQualidade,
   type AppState, emptyRelatorio,
 } from "@/store/useAppStore";
-import { buildConclusao, buildDescricao } from "@/lib/resumo-textos";
+import { buildConclusao, buildDescricao, selectedIndicadoresOf } from "@/lib/resumo-textos";
 import {
   buildLaudoArea, buildLaudoDisponibilidade, buildLaudoLeadTime, buildLaudoMovimentacao, buildLaudoPayback,
   buildLaudoProdutividade, buildLaudoQualidade, produto,
@@ -98,34 +98,49 @@ export const semLinhasEmBranco = (t: string) => t.replace(/\r\n?/g, "\n").replac
 const has = (v: CellValue | undefined | null): v is CellValue =>
   typeof v === "number" ? Number.isFinite(v) && v !== 0 : Boolean(v && String(v).trim());
 
-interface Indicador { nome: string; inicial: number; final: number; unidade: string; origem: string; laudo: string }
+interface Indicador { nome: string; inicial: number; final: number; unidade: string; origem: string }
 
 function indicadoresExtras(s: AppState): Indicador[] {
   const out: Indicador[] = [];
   const q = s.qualidade;
   if (q.quantidadeT1 > 0 && q.quantidadeT3 > 0) {
     const r = calcQualidade(q);
-    out.push({ nome: `Índice de ${produto(s.produtividade?.unidade).plural} conformes`, inicial: r.indiceT1, final: r.indiceT3, unidade: "porcentagem", origem: "Qualidade", laudo: buildLaudoQualidade(q, s.produtividade?.unidade) });
+    out.push({ nome: `Índice de ${produto(s.produtividade?.unidade).plural} conformes`, inicial: r.indiceT1, final: r.indiceT3, unidade: "porcentagem", origem: "Qualidade" });
   }
   const d = s.disponibilidade;
   if ([d.paradasPlanT1, d.paradasNaoPlanT1, d.paradasPlanT3, d.paradasNaoPlanT3].some(v => v > 0)) {
     const r = calcDisponibilidade(d);
-    out.push({ nome: "Disponibilidade", inicial: r.indT1, final: r.indT3, unidade: "porcentagem", origem: "Disponibilidade", laudo: buildLaudoDisponibilidade(d) });
+    out.push({ nome: "Disponibilidade", inicial: r.indT1, final: r.indT3, unidade: "porcentagem", origem: "Disponibilidade" });
   }
   const lt = s.leadtime;
   const ltI = lt.leadTimeT1 || lt.tempoT1 || 0;
   const ltF = lt.leadTimeT3 || lt.tempoT3 || 0;
-  if (ltI > 0 && ltF > 0) out.push({ nome: "Lead Time", inicial: ltI, final: ltF, unidade: lt.unidadeTempo || "dias", origem: "Lead Time", laudo: buildLaudoLeadTime(lt) });
+  if (ltI > 0 && ltF > 0) out.push({ nome: "Lead Time", inicial: ltI, final: ltF, unidade: lt.unidadeTempo || "dias", origem: "Lead Time" });
   // Movimentação: o nome padrão no relatório é "Movimentação" (distância); o tempo, se houver, vem na linha seguinte.
   const m = s.movimentacao;
   const temDist = m.distanciaT1 > 0 && m.distanciaT3 > 0;
   const temTempo = m.tempoT1 > 0 && m.tempoT3 > 0;
-  const laudoMov = temDist || temTempo ? buildLaudoMovimentacao(m, { distancia: temDist, tempo: temTempo }) : "";
-  if (temDist) out.push({ nome: "Movimentação", inicial: m.distanciaT1, final: m.distanciaT3, unidade: "metros", origem: "Movimentação", laudo: laudoMov });
-  if (temTempo) out.push({ nome: temDist ? "Tempo de movimentação" : "Movimentação", inicial: m.tempoT1, final: m.tempoT3, unidade: m.unidadeTempo || "minutos", origem: "Movimentação", laudo: temDist ? "" : laudoMov });
+  if (temDist) out.push({ nome: "Movimentação", inicial: m.distanciaT1, final: m.distanciaT3, unidade: "metros", origem: "Movimentação" });
+  if (temTempo) out.push({ nome: temDist ? "Tempo de movimentação" : "Movimentação", inicial: m.tempoT1, final: m.tempoT3, unidade: m.unidadeTempo || "minutos", origem: "Movimentação" });
   const a = s.area;
-  if (a.areaT1 > 0 && a.areaT3 > 0) out.push({ nome: "Área ocupada", inicial: a.areaT1, final: a.areaT3, unidade: "metros quadrados", origem: "Área", laudo: buildLaudoArea(a) });
+  if (a.areaT1 > 0 && a.areaT3 > 0) out.push({ nome: "Área ocupada", inicial: a.areaT1, final: a.areaT3, unidade: "metros quadrados", origem: "Área" });
   return out;
+}
+
+/**
+ * Laudo de cada ferramenta, na ordem dos botões de Indicadores do Resumo, igual ao da aba
+ * (o Laudo Operacional editado à mão, se houver). Sem dados de produtividade, `textoProd` vem vazio.
+ */
+export function laudosParaAnalise(s: AppState, textoProd?: string): { id: string; nome: string; texto: string }[] {
+  const prod = s.produtividade;
+  return [
+    { id: "produtividade", nome: "Produtividade", texto: prod.laudoEditado ?? textoProd ?? buildLaudoProdutividade(prod) },
+    { id: "movimentacao", nome: "Movimentação", texto: buildLaudoMovimentacao(s.movimentacao) },
+    { id: "qualidade", nome: "Qualidade", texto: buildLaudoQualidade(s.qualidade, prod?.unidade) },
+    { id: "disponibilidade", nome: "Disponibilidade", texto: buildLaudoDisponibilidade(s.disponibilidade) },
+    { id: "leadtime", nome: "Lead Time", texto: buildLaudoLeadTime(s.leadtime) },
+    { id: "area", nome: "Área de Trabalho", texto: buildLaudoArea(s.area) },
+  ];
 }
 
 /** "2026-11-25" → número de data do Excel (a planilha confere as datas com ÉNÚM). */
@@ -223,15 +238,15 @@ export function buildRelatorioTargets(s: AppState): RelatorioTarget[] {
   const prodPreenchida = prod.volumeT1 > 0 || prod.volumeT3 > 0;
   const pb = s.payback;
   const paybackPreenchido = [pb.salarioBaseInicial, pb.salarioBaseFinal, pb.valorConsultoria, pb.investimentoExtra].some(v => (v || 0) > 0);
-  // 3.11: o texto de cada indicador que aparece em 3.10 (Produtividade e os extras), um por linha.
+  // 3.11: o laudo de cada ferramenta marcada em Indicadores (Resumo → Conclusão do Projeto),
+  // exatamente como aparece na aba da ferramenta, um após o outro. O Payback vai no 3.12.
   const extras = indicadoresExtras(s).slice(0, 5);
-  const textoProd = prod.laudoEditado ?? (prodPreenchida ? buildLaudoProdutividade(prod) : "");
-  const textosExtras = extras.filter(i => i.laudo.trim()).map(i => `${i.origem}: ${i.laudo}`);
-  const laudoProd = (textosExtras.length && textoProd.trim() ? [`Produtividade: ${textoProd}`, ...textosExtras] : [textoProd, ...textosExtras])
-    .join("\n");
-  const laudoIndicadores = semLinhasEmBranco(laudoProd);
+  const marcados = selectedIndicadoresOf(r);
+  const laudosDasFerramentas = laudosParaAnalise(s, prodPreenchida ? undefined : "")
+    .filter(l => marcados.includes(l.id));
+  const laudoIndicadores = semLinhasEmBranco(laudosDasFerramentas.map(l => l.texto).filter(t => t.trim()).join("\n"));
   const laudoPay = s.payback.laudoEditado ?? (paybackPreenchido ? buildLaudoPayback(s.payback, prod, r) : "");
-  if (laudoIndicadores) targets.push({ kind: "block", id: "laudoProd", sheet: REL, label: "Análise dos indicadores", value: laudoIndicadores, campo: "3.11 Análise dos indicadores", origem: textosExtras.length ? "Laudos dos indicadores" : "Produtividade (Laudo Operacional)" });
+  if (laudoIndicadores) targets.push({ kind: "block", id: "laudoProd", sheet: REL, label: "Análise dos indicadores", value: laudoIndicadores, campo: "3.11 Análise dos indicadores", origem: `Laudos: ${laudosDasFerramentas.filter(l => l.texto.trim()).map(l => l.nome).join(", ")}` });
   if (laudoPay.trim()) targets.push({ kind: "block", id: "laudoPay", sheet: REL, label: "Análise do retorno do programa", value: laudoPay, campo: "3.12 Análise do retorno do programa", origem: "Payback (Laudo de Payback)" });
 
   extras.forEach((ind, i) => {
