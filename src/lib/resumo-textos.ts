@@ -59,7 +59,7 @@ export function buildConclusao(state: AppState) {
 
     const isPlural = /,| e |\//i.test(fer);
     const prep = fer ? (isPlural ? `das ferramentas ${fer}` : `da ferramenta ${fer}`) : "da ferramenta aplicada";
-    const baseText = `Movimentação: Por intermédio ${prep} foi realizado ${acao ? acao : "a melhoria do fluxo logístico"}.`;
+    const baseText = `Movimentação: Por intermédio ${prep} foi possível realizar ${acao ? acao : "a melhoria do fluxo logístico"}.`;
 
     const exibir = state.movimentacao.exibirNoLaudo || "ambos";
     const distTxt = mov.reducaoDist.toFixed(6).replace(".", ",");

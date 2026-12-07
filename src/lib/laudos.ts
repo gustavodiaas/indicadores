@@ -95,7 +95,7 @@ export function buildLaudoMovimentacao(data: MovimentacaoData, mostrar?: { dista
   const formatDec = (val: number) => val.toString().replace(".", ",");
   const dI = data.distanciaT1 || 0, dF = data.distanciaT3 || 0, tI = data.tempoT1 || 0, tF = data.tempoT3 || 0;
   const uBase = data.unidadeTempo || "minutos";
-  let laudo = `Por intermédio ${ferramentaComPreposicao} foi realizado ${descricaoTxt}.`;
+  let laudo = `Por intermédio ${ferramentaComPreposicao} foi possível realizar ${descricaoTxt}.`;
   if (distancia) laudo += `\n\nDistância: A medição inicial era de ${formatDec(dI)}m, reduzida para ${formatDec(dF)}m, representando redução de ${r.reducaoDist.toFixed(6).replace(".", ",")}% em distância.`;
   if (tempo) laudo += `\n\nTempo: O tempo inicial era de ${formatDec(tI)} ${unidadeTempo(tI, uBase)}, reduzido para ${formatDec(tF)} ${unidadeTempo(tF, uBase)}, representando redução de ${r.reducaoTempo.toFixed(6).replace(".", ",")}% em tempo.`;
   return laudo;
